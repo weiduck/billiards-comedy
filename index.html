@@ -562,6 +562,39 @@
         }
       },
       {
+        id: 'snake',
+        name: '貪吃蛇',
+        emoji: '🐍',
+        commentary: '【貪吃蛇陣】九顆球排成一條扭來扭去的蛇，墨鏡老大當蛇肚子！',
+        bubble: '嘶嘶～咬你喔！',
+        getPositions() {
+          const balls = [];
+          for (let i = 0; i < 9; i++) {
+            balls.push({ x: 470 + i * 46, y: TABLE_H / 2 + Math.sin(i * 0.95) * 70 });
+          }
+          return { cue: { x: TABLE_W * 0.22, y: TABLE_H / 2 }, balls };
+        }
+      },
+      {
+        id: 'ring',
+        name: '圍圈圈跳舞',
+        emoji: '💃',
+        commentary: '【圍圈圈陣】八顆球手牽手圍著墨鏡老大跳舞，你忍心打散牠們嗎？',
+        bubble: '圍個圈圈～',
+        getPositions() {
+          const cx = TABLE_W * 0.68, cy = TABLE_H / 2, r = 62;
+          const balls = [];
+          let k = 0;
+          for (let i = 0; i < 9; i++) {
+            if (i === 4) { balls.push({ x: cx, y: cy }); continue; }
+            const a = (k / 8) * Math.PI * 2;
+            balls.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+            k++;
+          }
+          return { cue: { x: TABLE_W * 0.25, y: TABLE_H / 2 }, balls };
+        }
+      },
+      {
         id: 'random',
         name: '隨機大亂鬥',
         emoji: '🎲',
@@ -599,7 +632,12 @@
       { id: 'tiny',    name: '🐜 縮小燈照到',   desc: '彩球全都變迷你了！考驗你視力的時刻到了！' },
       { id: 'magnet',  name: '💞 球球相愛磁力', desc: '彩球之間產生神祕吸引力，大家決定抱團取暖！' },
       { id: 'runaway', name: '🏃 球球塊陶啊',   desc: '被你瞄準的彩球會嚇到自己滑步逃跑！快用假動作騙牠們！' },
-      { id: 'tornado', name: '🌀 迷你龍捲風',   desc: '桌面上出現失控小龍捲風！靠近的球都會被捲起來亂甩！' }
+      { id: 'tornado', name: '🌀 迷你龍捲風',   desc: '桌面上出現失控小龍捲風！靠近的球都會被捲起來亂甩！' },
+      { id: 'mirror',  name: '🙃 顛倒世界',     desc: '方向全部反過來！往哪邊拉，球就往哪邊衝！看虛線準沒錯！' },
+      { id: 'hungry',  name: '🍽️ 球袋肚子餓',   desc: '六個球袋餓到嘴巴張超大！現在不進洞反而很難！' },
+      { id: 'float',   name: '🎈 氣球漂漂',     desc: '球球吸了氦氣，滾著滾著就往上飄！要瞄低一點喔！' },
+      { id: 'swap',    name: '🔀 大風吹',       desc: '大風吹，吹什麼？吹所有彩球！全部換位置啦！' },
+      { id: 'golden',  name: '🌟 黃金球',       desc: '有一顆彩球鍍金了！打進去直接加 300 分！' }
     ];
 
     // 搞笑對話庫
@@ -651,6 +689,12 @@
     const RUNAWAY_QUOTES = [
       '塊陶啊！', '別瞄我！', '你打不到我～', '閃喔！', '休想！'
     ];
+    const MIRROR_QUOTES = ['咦？我怎麼往後跑？', '倒著走比較快啦！', '左右不分了啦！'];
+    const HUNGRY_QUOTES = ['啊嗚～好吃！', '再來一顆！', '吃飽飽～', '這顆有點鹹！'];
+    const FLOAT_QUOTES = ['我飛起來了～', '好輕喔！', '拉住我啊！'];
+    const SWAP_QUOTES = ['我是誰？我在哪？', '大風吹！', '位置被搶走了！', '換我站這裡！'];
+    const GOLDEN_QUOTES = ['我可是很貴的！', '閃瞎你的眼！', '輕一點，我是金子做的！'];
+
     const CAT_QUOTES = [
       '喵！這顆歸我管！', '朕幫你推一把！', '桌上怎麼有玩具？拍！', '橘貓出巡，全體閃開！'
     ];
@@ -1790,6 +1834,9 @@
       if (activeEvent.id === 'tornado') {
         tornado = null;
       }
+      if (activeEvent.id === 'golden') {
+        for (const b of balls) b.isGolden = false;
+      }
       activeEvent = null;
       eventTurnsLeft = 0;
       audio.setEventMode(null);
@@ -1821,6 +1868,38 @@
           vy: randRange(-1.5, 1.5) || -1.2,
           radius: 42
         };
+      } else if (chosen.id === 'swap') {
+        // 大風吹：剩下的彩球互相交換位置
+        const live = balls.filter(b => !b.isCue && !b.isClone && !b.potted);
+        const spots = live.map(b => ({ x: b.x, y: b.y }));
+        for (let i = spots.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [spots[i], spots[j]] = [spots[j], spots[i]];
+        }
+        live.forEach((b, i) => {
+          spawnParticles(b.x, b.y, 8, '#a5f3fc', 3);
+          b.x = spots[i].x;
+          b.y = spots[i].y;
+          b.vx = 0; b.vy = 0;
+          b.mood = 'dizzy';
+          b.moodTimer = 80;
+          spawnParticles(b.x, b.y, 10, '#f0abfc', 3.5);
+        });
+        if (live.length) {
+          const who = pickRandom(live);
+          spawnSpeech(who.x, who.y, pickRandom(SWAP_QUOTES), '#1a1423', '#a5f3fc', 70);
+        }
+        audio.playPortal();
+      } else if (chosen.id === 'golden') {
+        const live = balls.filter(b => !b.isCue && !b.isClone && !b.potted);
+        if (live.length) {
+          const g = pickRandom(live);
+          g.isGolden = true;
+          spawnParticles(g.x, g.y, 24, '#fde047', 5);
+          spawnSpeech(g.x, g.y, pickRandom(GOLDEN_QUOTES), '#1a1423', '#fde047', 80);
+        }
+      } else if (chosen.id === 'hungry') {
+        for (const p of POCKETS) spawnParticles(p.x, p.y, 10, '#fb7185', 3);
       }
 
       audio.setEventMode(chosen.id);
@@ -2077,6 +2156,9 @@
       const isMagnet = activeEvent && activeEvent.id === 'magnet';
       const isRunaway = activeEvent && activeEvent.id === 'runaway';
       const isTornado = activeEvent && activeEvent.id === 'tornado' && tornado;
+      const isFloat = activeEvent && activeEvent.id === 'float';
+      const isHungry = activeEvent && activeEvent.id === 'hungry';
+      const pocketR = isHungry ? POCKET_RADIUS * 1.55 : POCKET_RADIUS;
 
       // 更新搗蛋橘貓爪動畫
       if (catPaw) {
@@ -2178,6 +2260,12 @@
             b.vy += Math.sin(Date.now() * 0.004 + b.id) * 0.035 / PHYSICS_STEPS;
           }
 
+          // 氣球漂漂事件：移動中的球會慢慢往上飄
+          if (isFloat && curSpeed > STOP_SPEED) {
+            b.vy -= 0.06 / PHYSICS_STEPS;
+            if (Math.random() < 0.0015) spawnSpeech(b.x, b.y, pickRandom(FLOAT_QUOTES), '#1a1423', '#bae6fd', 45);
+          }
+
           // 迷你龍捲風事件：捲入並甩飛靠近的球
           if (isTornado && isMoving) {
             const tdx = tornado.x - b.x;
@@ -2252,13 +2340,13 @@
           let fellInPocket = false;
           for (const p of POCKETS) {
             const distToPocket = Math.hypot(b.x - p.x, b.y - p.y);
-            if (distToPocket < POCKET_RADIUS) {
+            if (distToPocket < pocketR) {
               fellInPocket = true;
               handleBallPotted(b, p);
               break;
             }
             // 八點檔戲劇效果：彩球在洞口極近處擦肩而過（速度慢下來快停在門口）
-            if (!b.isCue && !b.isClone && b.nearPocketCooldown <= 0 && distToPocket < POCKET_RADIUS + 16 && speed > 0.4 && speed < 3.2) {
+            if (!b.isCue && !b.isClone && b.nearPocketCooldown <= 0 && distToPocket < pocketR + 16 && speed > 0.4 && speed < 3.2) {
               const awayDot = (b.x - p.x) * b.vx + (b.y - p.y) * b.vy;
               if (awayDot > 0) {
                 b.nearPocketCooldown = 140;
@@ -2523,8 +2611,17 @@
       } else {
         // 彩球進袋！
         shotPottedCount++;
-        const pts = b.isBoss ? 250 : 100;
+        const pts = b.isGolden ? 300 : (b.isBoss ? 250 : 100);
         score += pts;
+        if (b.isGolden) {
+          b.isGolden = false;
+          spawnParticles(pocket.x, pocket.y, 36, '#fde047', 7);
+          spawnSpeech(pocket.x, pocket.y - 30, '黃金入袋 +300！', '#1a1423', '#fde047', 90);
+          spawnFirework(pocket.x, pocket.y);
+        }
+        if (activeEvent && activeEvent.id === 'hungry') {
+          spawnSpeech(pocket.x, pocket.y + 30, pickRandom(HUNGRY_QUOTES), '#ffffff', '#e11d48', 60);
+        }
         audio.playPocket(false);
         spawnParticles(pocket.x, pocket.y, 22, b.color, 5.5);
         spawnSpeech(pocket.x, pocket.y, pickRandom(POCKET_QUOTES), '#1a1423', '#fde047', 65);
@@ -3521,6 +3618,9 @@
       const isIce = activeEvent && activeEvent.id === 'ice';
       const isBounce = activeEvent && activeEvent.id === 'bounce';
       const isWind = activeEvent && activeEvent.id === 'wind';
+      const drawPocketR = (activeEvent && activeEvent.id === 'hungry')
+        ? POCKET_RADIUS * 1.55 + Math.sin(time * 2) * 3
+        : POCKET_RADIUS;
 
       // 1. 外層木質球桌框
       const woodGrad = ctx.createLinearGradient(0, 0, TABLE_W, TABLE_H);
@@ -3619,13 +3719,13 @@
 
         // 球袋金屬邊圈
         ctx.beginPath();
-        ctx.arc(p.x, p.y, POCKET_RADIUS + 3, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, drawPocketR + 3, 0, Math.PI * 2);
         ctx.fillStyle = isVacuumActive ? '#c026d3' : '#ca8a04';
         ctx.fill();
 
         // 球袋黑洞
         ctx.beginPath();
-        ctx.arc(p.x, p.y, POCKET_RADIUS - 1, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, drawPocketR - 1, 0, Math.PI * 2);
         ctx.fillStyle = '#09090b';
         ctx.fill();
         ctx.restore();
@@ -3841,6 +3941,14 @@
         ctx.globalAlpha = 0.72;
       }
 
+      // 黃金球光環
+      if (b.isGolden) {
+        ctx.beginPath();
+        ctx.arc(0, 0, b.radius + 7 + Math.sin(Date.now() * 0.01) * 3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(253, 224, 71, 0.45)';
+        ctx.fill();
+      }
+
       // 底部陰影
       ctx.beginPath();
       ctx.arc(3, 5, b.radius, 0, Math.PI * 2);
@@ -3850,7 +3958,7 @@
       // 球體漸層底色（炸彈模式變黑紅閃爍）
       const ballColor = (b.isCue && isBombActive)
         ? (Math.floor(Date.now() / 120) % 2 === 0 ? '#1e293b' : '#dc2626')
-        : b.color;
+        : (b.isGolden ? '#facc15' : b.color);
       const grad = ctx.createRadialGradient(-b.radius * 0.35, -b.radius * 0.35, b.radius * 0.1, 0, 0, b.radius);
       grad.addColorStop(0, '#ffffff');
       grad.addColorStop(0.28, ballColor);
@@ -4062,7 +4170,8 @@
       const pullDist = Math.hypot(dx, dy);
       if (pullDist < 10) return;
 
-      const angle = Math.atan2(dy, dx);
+      const isMirror = activeEvent && activeEvent.id === 'mirror';
+      const angle = Math.atan2(dy, dx) + (isMirror ? Math.PI : 0);
       const powerRatio = Math.min(pullDist / 160, 1);
       const lineLen = 140 + powerRatio * 240;
 
@@ -4481,9 +4590,11 @@
       lastShotPower = powerRatio;
       const saiyanBoost = isSuperSaiyan ? 1.25 : 1;
       const speed = Math.min(MAX_POWER * 1.2, powerRatio * MAX_POWER * saiyanBoost);
-      const angle = Math.atan2(dy, dx);
+      const isMirror = activeEvent && activeEvent.id === 'mirror';
+      const angle = Math.atan2(dy, dx) + (isMirror ? Math.PI : 0);
 
       const cue = balls[0];
+      if (isMirror) spawnSpeech(cue.x, cue.y, pickRandom(MIRROR_QUOTES), '#ffffff', '#7c3aed', 55);
       cue.vx = Math.cos(angle) * speed;
       cue.vy = Math.sin(angle) * speed;
 
