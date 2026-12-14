@@ -1235,7 +1235,7 @@
     let ufos = [];           // 幽浮外星綁架光束
     let memeRain = [];       // 無厘頭迷因雨（珍奶、雞排、便便、鈔票等）
     let animeCrows = [];     // 動漫冷場烏鴉群（阿呆～阿呆～）
-    let menacingTexts = [];  // JOJO 風格「ゴゴゴゴ / ドドドド」紫紅擬聲字
+    let menacingTexts = [];  // JOJO 風格「轟隆隆 / 咚咚咚」紫紅擬聲字
     let sakuraPetals = [];   // 動漫回憶殺飄落櫻花瓣
     let catPaw = null;       // 搗蛋橘貓爪動畫狀態
     let tornado = null;      // 迷你龍捲風狀態
@@ -1501,10 +1501,10 @@
       }
     }
 
-    // 召喚 JOJO 風格紫紅擬聲字（ゴゴゴゴ / ドドドド）
+    // 召喚 JOJO 風格紫紅擬聲字（轟隆隆 / 咚咚咚）
     function spawnMenacing(x, y, count = 5) {
       if (!dramaEnabled) return;
-      const glyphs = ['ゴ', 'ド', 'バ', 'ン'];
+      const glyphs = ['轟', '隆', '咚', '砰'];
       for (let i = 0; i < count; i++) {
         if (menacingTexts.length > 36) menacingTexts.shift();
         menacingTexts.push({
@@ -1899,7 +1899,7 @@
       catUses--;
       audio.playMeow();
       setCommentary(pickRandom(CAT_QUOTES), '🐱');
-      triggerCutIn('🐱', '必殺・橘貓如來神掌！', '#fb923c');
+      triggerCutIn('🐱', '必殺：橘貓如來神掌！', '#fb923c');
       triggerTicker('緊急插播！巨大橘貓闖入比賽現場，裁判束手無策！');
       spawnDanmaku(DANMAKU_CHAOS, 5);
 
@@ -2473,7 +2473,7 @@
           }
         }
 
-        // 黑 8 墨鏡老大偶爾散發 JOJO 霸氣「ゴゴゴ」
+        // 黑 8 墨鏡老大偶爾散發 JOJO 霸氣「轟隆隆」
         if (b.isBoss && dramaEnabled && Math.random() < 0.015) {
           spawnMenacing(b.x, b.y, 1);
         }
@@ -3023,7 +3023,7 @@
       }
     }
 
-    // 繪製 JOJO 風格紫紅擬聲字（ゴゴゴゴ）
+    // 繪製 JOJO 風格紫紅擬聲字（轟隆隆隆）
     function updateAndDrawMenacing() {
       for (let i = menacingTexts.length - 1; i >= 0; i--) {
         const m = menacingTexts[i];
@@ -4549,7 +4549,7 @@
       if (powerRatio > 0.85) {
         audio.playHomerun();
         spawnSpeech(cue.x, cue.y, '全壘打！！', '#1a1423', '#f472b6', 50);
-        triggerCutIn('🚀', '必殺奧義・宇宙全壘打！', '#f472b6');
+        triggerCutIn('🚀', '必殺奧義：宇宙全壘打！', '#f472b6');
         spawnDanmaku(DANMAKU_HYPE, 4);
         triggerDrama({
           speedLines: 28,
@@ -4614,7 +4614,7 @@
       rackName.textContent = formation.name;
       initGame();
       audio.playPowerup();
-      triggerCutIn(formation.emoji, `陣型切換・${formation.name}！`, '#4ade80');
+      triggerCutIn(formation.emoji, `陣型切換：${formation.name}！`, '#4ade80');
       spawnParticles(TABLE_W / 2, TABLE_H / 2, 20, '#86efac', 5);
     });
 
@@ -4630,7 +4630,7 @@
       spawnParticles(cue.x, cue.y, 20, '#f472b6', 5);
       spawnSpeech(cue.x, cue.y, '我變胖了！也變強了！', '#ffffff', '#db2777', 75);
       setCommentary('巨無霸白球登場！這一桿的破壞力堪比保齡球！', '🎈');
-      triggerCutIn('🎈', '巨大化・進擊的保齡球！', '#ec4899');
+      triggerCutIn('🎈', '巨大化：進擊的保齡球！', '#ec4899');
       spawnDanmaku(DANMAKU_CHAOS, 4);
       updateHUD();
     });
@@ -4656,7 +4656,7 @@
       }
       isMoving = true;
       setCommentary('有人掀桌啦！！老闆拿著掃把正在趕來的路上！', '💥');
-      triggerCutIn('💥', '奧義・怒氣掀桌大地震！', '#a855f7');
+      triggerCutIn('💥', '奧義：怒氣掀桌大地震！', '#a855f7');
       triggerTicker('突發狀況！有玩家情緒失控當場掀桌，現場一片混亂！');
       spawnDanmaku(DANMAKU_CHAOS, 5);
       spawnComicStamp(TABLE_W / 2, TABLE_H / 2, '掀桌啦！！');
@@ -4701,7 +4701,7 @@
       spawnParticles(cue.x, cue.y, 16, '#f97316', 4);
       spawnSpeech(cue.x, cue.y, '點燃引信！', '#ffffff', '#dc2626', 65);
       setCommentary('炸彈白球裝填完畢！撞到第一顆球就會引爆超強衝擊波！', '💣');
-      triggerCutIn('💣', '危險・爆裂白球裝填！', '#ef4444');
+      triggerCutIn('💣', '危險：爆裂白球裝填！', '#ef4444');
       updateHUD();
     });
 
@@ -4715,7 +4715,7 @@
       spawnParticles(cue.x, cue.y, 16, '#67e8f9', 4);
       spawnSpeech(cue.x, cue.y, '散彈準備就緒！', '#1a1423', '#67e8f9', 65);
       setCommentary('影分身散彈球啟動！下一桿將同時射出三顆白球橫掃全場！', '👯');
-      triggerCutIn('👯', '忍法・多重白球散彈術！', '#06b6d4');
+      triggerCutIn('👯', '忍法：多重白球散彈術！', '#06b6d4');
       spawnDanmaku(DANMAKU_CHAOS, 4);
       updateHUD();
     });
@@ -4764,7 +4764,7 @@
         dramaBtn.classList.add('bg-rose-600');
       }
       audio.playComboFanfare(3);
-      triggerCutIn('🎆', '巨星登場・浮誇經費燃燒！', '#e879f9');
+      triggerCutIn('🎆', '巨星登場：浮誇經費燃燒！', '#e879f9');
       triggerTicker('全場注意！經費燃燒中，本台宣布立刻進入嘉年華模式！');
       spawnDanmaku(DANMAKU_HYPE, 7);
       spawnPaparazzi(10);
@@ -4795,7 +4795,7 @@
         const ty = randRange(120, TABLE_H - 120);
         spawnLightning(tx, ty);
         spawnComicStamp(tx, ty, '天公伯啊！');
-        triggerCutIn('⚡', '八點檔奧義・天打雷劈！', '#60a5fa');
+        triggerCutIn('⚡', '八點檔奧義：天打雷劈！', '#60a5fa');
         setCommentary('轟隆！八點檔雷公顯靈啦！這球館風水是不是有問題？！', '⚡');
       } else if (mode === 1) {
         // 幽浮外星綁架
@@ -4842,16 +4842,16 @@
         audio.playPowerAura();
         spawnParticles(cue.x, cue.y, 28, '#fde047', 6);
         spawnSpeech(cue.x, cue.y, '戰鬥力破萬啦！！', '#1a1423', '#fde047', 75);
-        triggerCutIn('⚡', '覺醒・超級賽亞白球！', '#facc15');
+        triggerCutIn('⚡', '覺醒：超級賽亞白球！', '#facc15');
         spawnDanmaku(DANMAKU_CHAOS, 5);
         setCommentary('白球爆氣變身超級賽亞人！下一桿將發動超強「龜派氣功」加成！', '🔥');
       } else if (gag === 2) {
-        // JOJO 替身威壓ゴゴゴゴ
+        // JOJO 替身威壓轟隆隆
         audio.playDramaticChord();
         balls.forEach(b => { if (!b.potted) spawnMenacing(b.x, b.y, 3); });
-        triggerCutIn('😈', 'ゴゴゴ・這就是替身攻擊嗎？！', '#c026d3');
+        triggerCutIn('😈', '轟隆隆！這就是替身攻擊嗎？！', '#c026d3');
         spawnDanmaku(DANMAKU_CHAOS, 5);
-        setCommentary('全場球球散發出濃濃的 JOJO 壓迫感（ゴゴゴゴ）！', '💜');
+        setCommentary('全場球球散發出濃濃的 JOJO 壓迫感（轟隆隆隆）！', '💜');
       } else {
         // 熱血漫回憶殺櫻花 + 冷場烏鴉飛過
         spawnSakura(32);
