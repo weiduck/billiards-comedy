@@ -1,0 +1,4945 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>搞笑撞球大亂鬥 🎱 表情包撞球館</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tone.js 用於合成搞笑卡通音效 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Google Fonts: 圓潤可愛的中文字體 -->
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #1a1423;
+      --accent-yellow: #ffd166;
+      --accent-pink: #ef476f;
+      --accent-cyan: #06d6a0;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+      background: radial-gradient(circle at top, #2e1f47 0%, #160f24 70%, #0d0815 100%);
+      color: #ffffff;
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 遊戲標題霓虹動畫 */
+    .neon-title {
+      text-shadow: 0 3px 0 #b5179e, 0 6px 15px rgba(247, 37, 133, 0.5);
+      animation: floatTitle 3s ease-in-out infinite;
+    }
+
+    @keyframes floatTitle {
+      0%, 100% { transform: translateY(0px) rotate(-0.5deg); }
+      50% { transform: translateY(-4px) rotate(0.5deg); }
+    }
+
+    /* 卡通立體按鈕樣式 */
+    .comic-btn {
+      position: relative;
+      border: 3px solid #1a1423;
+      border-radius: 16px;
+      font-weight: 900;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+      box-shadow: 0 5px 0 #1a1423, 0 8px 15px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+    }
+
+    .comic-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 #1a1423, 0 12px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .comic-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #1a1423, 0 2px 5px rgba(0, 0, 0, 0.3);
+    }
+
+    .comic-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      filter: grayscale(0.6);
+    }
+
+    /* 畫布外框 */
+    .table-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      aspect-ratio: 960 / 520;
+      border-radius: 26px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 5px #ffd166, 0 0 30px rgba(255, 209, 102, 0.25);
+      overflow: hidden;
+      background: #14532d;
+      touch-action: none; /* 防止拖曳瞄準時捲動畫面 */
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* 毒舌球評跑馬燈框 */
+    .commentary-box {
+      background: linear-gradient(135deg, #2b2142 0%, #1d1530 100%);
+      border: 3px solid #ffd166;
+      border-radius: 18px;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.4);
+      transition: transform 0.2s ease;
+    }
+
+    .commentary-pop {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.92); }
+      50% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+
+    /* 桌面震動特效 */
+    .shake-table {
+      animation: tableShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+    }
+
+    @keyframes tableShake {
+      10%, 90% { transform: translate3d(-4px, -2px, 0) rotate(-0.5deg); }
+      20%, 80% { transform: translate3d(6px, 3px, 0) rotate(0.5deg); }
+      30%, 50%, 70% { transform: translate3d(-8px, -3px, 0) rotate(-1deg); }
+      40%, 60% { transform: translate3d(8px, 2px, 0) rotate(1deg); }
+    }
+
+    /* 彈出視窗動畫 */
+    .modal-backdrop {
+      background: rgba(13, 8, 21, 0.8);
+      backdrop-filter: blur(6px);
+    }
+
+    /* 固定 4:3 舞台：整個遊戲畫面固定 1024×768，等比縮放塞進視窗，多出來的地方留黑邊 */
+    html, body { height: 100%; }
+    body { height: 100vh; height: 100dvh; min-height: 0 !important; overflow: hidden !important; }
+    #stage {
+      position: absolute; left: 50%; top: 50%;
+      width: 1024px; height: 768px;
+      padding: 12px 20px 14px;
+      transform-origin: center center;
+      transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
+    }
+    #stage .table-wrapper { max-width: 880px; width: 880px; flex: none; }
+    #stage #commentaryBox { width: 960px; max-width: 960px; flex: none; padding: 8px 12px; gap: 10px; }
+    #stage #commentaryBox .comic-btn { padding: 4px 7px; font-size: 11.5px; border-width: 2px; }
+    #stage #commentaryBox > div:last-child { gap: 5px; flex-wrap: nowrap; }
+    #stage #commentaryBox { overflow: hidden; }
+    #stage .comic-btn { box-shadow: 0 4px 0 #1a1423, 0 6px 10px rgba(0,0,0,0.35); }
+  </style>
+</head>
+<body class="">
+
+  <!-- 主容器 -->
+  <div id="stage">
+  <div class="w-full h-full flex flex-col items-center justify-between gap-2">
+
+    <!-- 頂部標題與分數欄 -->
+    <div class="w-full flex flex-wrap items-center justify-between gap-2 px-2">
+      <div class="flex items-center gap-2">
+        <span class="text-3xl">🤪</span>
+        <div>
+          <h1 class="neon-title text-2xl font-black tracking-wide text-yellow-300">
+            搞笑撞球大亂鬥
+          </h1>
+          <p class="text-xs text-purple-200 font-medium">
+            按住畫面往後拉放開擊球！小心香蕉皮與球球的吐槽！
+          </p>
+        </div>
+      </div>
+
+      <!-- 計分與狀態面板 -->
+      <div class="flex items-center gap-2">
+        <div class="bg-purple-950/90 border-2 border-purple-400 rounded-2xl px-3 py-1.5 text-center shadow-lg">
+          <div class="text-[11px] text-purple-300 font-bold">搞笑積分</div>
+          <div id="scoreDisplay" class="text-xl font-black text-yellow-300 leading-tight">0</div>
+        </div>
+        <div class="bg-purple-950/90 border-2 border-pink-400 rounded-2xl px-3 py-1.5 text-center shadow-lg">
+          <div class="text-[11px] text-pink-300 font-bold">剩餘球數</div>
+          <div id="ballsLeftDisplay" class="text-xl font-black text-pink-300 leading-tight">9</div>
+        </div>
+        <div class="bg-purple-950/90 border-2 border-cyan-400 rounded-2xl px-3 py-1.5 text-center shadow-lg">
+          <div class="text-[11px] text-cyan-300 font-bold">出桿數</div>
+          <div id="shotsDisplay" class="text-xl font-black text-cyan-300 leading-tight">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 毒舌球評區 -->
+    <div id="commentaryBox" class="commentary-box w-full max-w-[960px] px-4 py-2.5 flex items-center gap-3">
+      <div class="text-2xl shrink-0" id="announcerIcon">🎙️</div>
+      <div class="flex-1 min-w-0">
+        <div class="text-[11px] font-bold text-yellow-400 uppercase tracking-wider">毒舌球評即時轉播</div>
+        <div id="commentaryText" class="text-sm font-bold text-white truncate">
+          歡迎來到物理法則失效的撞球館！往後拖曳滑鼠或手指來蓄力開球吧！
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+        <button id="bgmBtn" class="comic-btn bg-indigo-600 text-white px-2.5 py-1.5 text-xs" title="切換背景音樂風格">
+          🎪 音樂：馬戲團
+        </button>
+        <button id="hornBtn" class="comic-btn bg-amber-400 text-slate-950 px-2.5 py-1.5 text-xs" title="播放隨機搞笑 DJ 音效">
+          🎺 搞笑喇叭
+        </button>
+        <button id="dramaBtn" class="comic-btn bg-rose-600 text-white px-2.5 py-1.5 text-xs" title="開關電影慢動作與漫畫戲劇特效">
+          🎬 戲劇開
+        </button>
+        <button id="showBtn" class="comic-btn bg-fuchsia-500 text-white px-2.5 py-1.5 text-xs" title="一鍵觸發煙火、彈幕與巨星閃光燈">
+          🎆 浮誇秀
+        </button>
+        <button id="absurdBtn" class="comic-btn bg-lime-400 text-slate-950 px-2.5 py-1.5 text-xs" title="隨機召喚天打雷劈、幽浮綁架、迷因雨或訊號故障">
+          🤪 無厘頭
+        </button>
+        <button id="animeBtn" class="comic-btn bg-pink-500 text-white px-2.5 py-1.5 text-xs" title="一鍵觸發 JOJO 未完待續、超級賽亞人爆氣、烏鴉冷場等動漫名場面">
+          🌸 動漫梗
+        </button>
+        <button id="muteBtn" class="comic-btn bg-slate-700 text-white px-2.5 py-1.5 text-xs" title="開關所有聲音">
+          🔊 音效開
+        </button>
+      </div>
+    </div>
+
+    <!-- 撞球桌畫布容器 -->
+    <div id="tableWrapper" class="table-wrapper">
+      <canvas id="poolCanvas"></canvas>
+
+      <!-- 當前奇葩事件橫幅（頂部中央懸浮，不擋操作） -->
+      <div id="eventBanner" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-fuchsia-600/95 via-purple-600/95 to-indigo-600/95 border-2 border-yellow-300 rounded-full px-4 py-1 flex items-center gap-2 shadow-lg whitespace-nowrap">
+        <span id="eventBannerText" class="text-xs font-black text-yellow-200 tracking-wide"></span>
+      </div>
+
+      <!-- 蓄力條提示（左下角懸浮，不擋操作） -->
+      <div id="powerBadge" class="hidden pointer-events-none absolute bottom-3 left-3 bg-black/75 border-2 border-yellow-400 rounded-xl px-3 py-1.5 flex items-center gap-2">
+        <span class="text-xs font-bold text-yellow-300">力道</span>
+        <div class="w-28 h-3 bg-gray-700 rounded-full overflow-hidden">
+          <div id="powerBar" class="h-full bg-gradient-to-r from-green-400 via-yellow-400 to-red-500 w-0 transition-all duration-75"></div>
+        </div>
+        <span id="powerText" class="text-xs font-black text-white w-8 text-right">0%</span>
+      </div>
+    </div>
+
+    <!-- 底部惡搞道具與控制按鈕列 (置於畫布外部) -->
+    <div class="w-full max-w-[960px] flex flex-wrap items-center justify-center gap-x-2 gap-y-2.5">
+      <!-- 切換奇葩球桿 -->
+      <button id="cueBtn" class="comic-btn bg-gradient-to-b from-amber-300 to-amber-500 text-slate-900 px-3 py-2 text-xs flex items-center gap-1.5">
+        <span id="cueEmoji" class="text-lg">🥖</span>
+        <span>球桿：<strong id="cueName">法國麵包</strong></span>
+      </button>
+
+      <!-- 切換開球陣型 -->
+      <button id="rackBtn" class="comic-btn bg-gradient-to-b from-lime-300 to-emerald-500 text-slate-950 px-3 py-2 text-xs flex items-center gap-1.5">
+        <span id="rackEmoji" class="text-lg">💎</span>
+        <span>陣型：<strong id="rackName">經典菱形</strong></span>
+      </button>
+
+      <!-- 巨無霸白球 -->
+      <button id="giantBtn" class="comic-btn bg-gradient-to-b from-pink-400 to-rose-600 text-white px-3 py-2 text-xs flex items-center gap-1.5">
+        <span class="text-lg">🎈</span>
+        <span>巨無霸白球 (<span id="giantCount">2</span>)</span>
+      </button>
+
+      <!-- 拍桌地震 -->
+      <button id="shakeBtn" class="comic-btn bg-gradient-to-b from-purple-400 to-indigo-600 text-white px-3 py-2 text-xs flex items-center gap-1.5">
+        <span class="text-lg">💥</span>
+        <span>掀桌震動 (<span id="shakeCount">2</span>)</span>
+      </button>
+
+      <!-- 丟香蕉皮 -->
+      <button id="bananaBtn" class="comic-btn bg-gradient-to-b from-yellow-300 to-yellow-500 text-slate-900 px-3 py-2 text-xs flex items-center gap-1.5">
+        <span class="text-lg">🍌</span>
+        <span>丟香蕉皮</span>
+      </button>
+
+      <!-- 召喚任意門 -->
+      <button id="portalBtn" class="comic-btn bg-gradient-to-b from-sky-400 to-blue-600 text-white px-3 py-2 text-xs flex items-center gap-1.5">
+        <span class="text-lg">🌀</span>
+        <span>任意門</span>
+      </button>
+
+      <!-- 吸塵器球袋 -->
+      <button id="vacuumBtn" class="comic-btn bg-gradient-to-b from-fuchsia-400 to-purple-700 text-white px-3 py-2 text-xs flex items-center gap-1.5">
+        <span class="text-lg">🧲</span>
+        <span>吸塵球袋 (<span id="vacuumCount">2</span>)</span>
+      </button>
+
+      <!-- 召喚搗蛋橘貓 -->
+      <button id="catBtn" class="comic-btn bg-gradient-to-b from-amber-400 to-orange-600 text-white px-3 py-2 text-xs flex items-center gap-1.5">
+        <span class="text-lg">🐱</span>
+        <span>召喚橘貓 (<span id="catCount">2</span>)</span>
+      </button>
+
+      <!-- 爆破炸彈白球 -->
+      <button id="bombBtn" class="comic-btn bg-gradient-to-b from-red-500 to-rose-800 text-white px-3 py-2 text-xs flex items-center gap-1.5">
+        <span class="text-lg">💣</span>
+        <span>炸彈白球 (<span id="bombCount">2</span>)</span>
+      </button>
+
+      <!-- 影分身散彈球 -->
+      <button id="cloneBtn" class="comic-btn bg-gradient-to-b from-cyan-400 to-teal-600 text-slate-950 px-3 py-2 text-xs flex items-center gap-1.5">
+        <span class="text-lg">👯</span>
+        <span>散彈分身 (<span id="cloneCount">2</span>)</span>
+      </button>
+
+      <!-- 抽取奇葩事件 -->
+      <button id="eventBtn" class="comic-btn bg-gradient-to-b from-orange-400 to-red-500 text-white px-3 py-2 text-xs flex items-center gap-1.5">
+        <span class="text-lg">🎲</span>
+        <span>奇葩事件</span>
+      </button>
+
+      <!-- 重新開始 -->
+      <button id="resetBtn" class="comic-btn bg-gradient-to-b from-emerald-400 to-teal-600 text-slate-950 px-3 py-2 text-xs flex items-center gap-1.5">
+        <span class="text-lg">🔄</span>
+        <span>重開一局</span>
+      </button>
+    </div>
+
+  </div>
+
+  </div><!-- /stage -->
+
+  <!-- 過關 / 勝利結算彈窗 (取代 alert) -->
+  <div id="winModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-purple-900 to-indigo-950 border-4 border-yellow-400 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl transform transition-all">
+      <div class="text-6xl mb-2 animate-bounce">🏆</div>
+      <h2 class="text-3xl font-black text-yellow-300 mb-1">全桌清光光！</h2>
+      <p id="winTitleBadge" class="inline-block bg-pink-600 text-white text-xs font-black px-3 py-1 rounded-full mb-4">
+        稱號：物理學破壞者
+      </p>
+      <p id="winSubtitle" class="text-purple-100 text-sm mb-5 leading-relaxed">
+        太神啦！所有的表情球都已經被你打到懷疑人生了！
+      </p>
+      <div class="grid grid-cols-2 gap-3 mb-6">
+        <div class="bg-black/35 rounded-2xl p-3 border border-purple-500/40">
+          <div class="text-xs text-purple-300">最終積分</div>
+          <div id="finalScore" class="text-2xl font-black text-yellow-300">0</div>
+        </div>
+        <div class="bg-black/35 rounded-2xl p-3 border border-purple-500/40">
+          <div class="text-xs text-purple-300">總出桿數</div>
+          <div id="finalShots" class="text-2xl font-black text-cyan-300">0</div>
+        </div>
+      </div>
+      <button id="playAgainBtn" class="comic-btn w-full bg-gradient-to-b from-yellow-300 to-amber-500 text-slate-950 py-3 text-lg">
+        🎱 再來搞笑一局！
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 搞笑撞球大亂鬥 (Funny Billiards Brawl)
+     * 單檔完整實作：2D 碰撞物理 + 表情包動態臉孔 + 毒舌球評 + 奇葩球桿 + 香蕉皮陷阱
+     * =========================================================================
+     */
+
+    // --- 1. 遊戲邏輯常數 (固定邏輯座標，繪製時自動等比例縮放到任意螢幕) ---
+    const TABLE_W = 960;
+    const TABLE_H = 520;
+    const CUSHION = 44;         // 桌邊木框厚度
+    const BALL_RADIUS = 18;     // 標準球半徑
+    const GIANT_RADIUS = 32;    // 巨無霸白球半徑
+    const POCKET_RADIUS = 29;   // 球袋感應半徑（寬鬆一點更好玩）
+    const FRICTION = 0.986;     // 桌面摩擦力
+    const STOP_SPEED = 0.14;    // 低於此速度即停止
+    const MAX_POWER = 26;       // 最大出桿初速度
+    const PHYSICS_STEPS = 4;    // 每幀子步數，防止高速穿牆
+
+    // 六個球袋位置
+    const POCKETS = [
+      { x: CUSHION + 6, y: CUSHION + 6 },
+      { x: TABLE_W / 2, y: CUSHION - 4 },
+      { x: TABLE_W - CUSHION - 6, y: CUSHION + 6 },
+      { x: CUSHION + 6, y: TABLE_H - CUSHION - 6 },
+      { x: TABLE_W / 2, y: TABLE_H - CUSHION + 4 },
+      { x: TABLE_W - CUSHION - 6, y: TABLE_H - CUSHION - 6 }
+    ];
+
+    // 奇葩球桿清單
+    const CUE_STYLES = [
+      { id: 'baguette',  name: '法國麵包',   emoji: '🥖', color1: '#f59e0b', color2: '#b45309', tip: '#fef3c7' },
+      { id: 'hammer',    name: '100t百噸巨鎚', emoji: '🔨', color1: '#ef4444', color2: '#991b1b', tip: '#fde047' },
+      { id: 'sword',     name: '40米大砍刀', emoji: '🗡️', color1: '#94a3b8', color2: '#334155', tip: '#e2e8f0' },
+      { id: 'slipper',   name: '台灣藍白拖', emoji: '🩴', color1: '#3b82f6', color2: '#f8fafc', tip: '#2563eb' },
+      { id: 'plunger',   name: '馬桶吸盤',   emoji: '🪠', color1: '#d97706', color2: '#78350f', tip: '#ef4444' },
+      { id: 'fish',      name: '超硬鹹魚',   emoji: '🐟', color1: '#60a5fa', color2: '#1e3a8a', tip: '#93c5fd' },
+      { id: 'chicken',   name: '尖叫雞本體', emoji: '🐔', color1: '#facc15', color2: '#ca8a04', tip: '#ef4444' },
+      { id: 'drumstick', name: '巨無霸雞腿', emoji: '🍗', color1: '#c2410c', color2: '#7c2d12', tip: '#fef2f2' },
+      { id: 'wand',      name: '巴啦啦仙女棒', emoji: '🪄', color1: '#f472b6', color2: '#db2777', tip: '#fde047' },
+      { id: 'classic',   name: '阿公球桿',   emoji: '🎱', color1: '#fde68a', color2: '#7c2d12', tip: '#38bdf8' }
+    ];
+
+    // 搞笑開球陣型清單（回傳白球與 9 顆彩球座標，index 4 為黑 8 墨鏡老大）
+    const RACK_FORMATIONS = [
+      {
+        id: 'diamond',
+        name: '經典菱形',
+        emoji: '💎',
+        commentary: '【經典菱形陣】正統 9 球開局，看你能不能一桿把牠們炸到懷疑人生！',
+        bubble: '放馬過來！',
+        getPositions() {
+          const startX = TABLE_W * 0.68;
+          const startY = TABLE_H / 2;
+          const d = BALL_RADIUS * 2 + 2.5;
+          const dx = d * 0.88;
+          const dy = d * 0.52;
+          const offsets = [
+            { c: 0, r: 0 },
+            { c: 1, r: -1 }, { c: 1, r: 1 },
+            { c: 2, r: -2 }, { c: 2, r: 0 }, { c: 2, r: 2 },
+            { c: 3, r: -1 }, { c: 3, r: 1 },
+            { c: 4, r: 0 }
+          ];
+          return {
+            cue: { x: TABLE_W * 0.25, y: TABLE_H / 2 },
+            balls: offsets.map(o => ({ x: startX + o.c * dx, y: startY + o.r * dy }))
+          };
+        }
+      },
+      {
+        id: 'smiley',
+        name: '嘲諷笑臉',
+        emoji: '😜',
+        commentary: '【嘲諷笑臉陣】球球們排成一個大笑臉看著你，這能忍嗎？直接往鼻子打下去！',
+        bubble: '略略略～😜',
+        getPositions() {
+          const cx = 670, cy = 240;
+          const mouthAngles = [0.32, 0.80, 1.28, 1.86, 2.34, 2.82];
+          const mouth = mouthAngles.map(a => ({
+            x: cx + Math.cos(a) * 95,
+            y: cy + Math.sin(a) * 95
+          }));
+          return {
+            cue: { x: 220, y: TABLE_H / 2 },
+            balls: [
+              { x: cx - 45, y: 190 }, // 左眼
+              { x: cx + 45, y: 190 }, // 右眼
+              mouth[0],
+              mouth[1],
+              { x: cx, y: 245 },      // 黑8當大鼻子
+              mouth[2],
+              mouth[3],
+              mouth[4],
+              mouth[5]
+            ]
+          };
+        }
+      },
+      {
+        id: 'heart',
+        name: '告白愛心',
+        emoji: '💖',
+        commentary: '【告白愛心陣】滿滿的粉紅泡泡！但你的任務是親手把這顆愛心打碎！',
+        bubble: '愛你喔啾咪💖',
+        getPositions() {
+          return {
+            cue: { x: 220, y: TABLE_H / 2 },
+            balls: [
+              { x: 620, y: 180 },
+              { x: 575, y: 218 },
+              { x: 605, y: 272 },
+              { x: 660, y: 322 },
+              { x: 660, y: 212 }, // 黑8在愛心凹槽正中央
+              { x: 700, y: 180 },
+              { x: 745, y: 218 },
+              { x: 715, y: 272 },
+              { x: 660, y: 262 }
+            ]
+          };
+        }
+      },
+      {
+        id: 'surround',
+        name: '圍毆白球',
+        emoji: '😱',
+        commentary: '【圍毆白球陣】大事不妙！九顆彩球把白球團團包圍啦，快殺出一條血路！',
+        bubble: '大家包圍他！',
+        getPositions() {
+          const cx = TABLE_W / 2;
+          const cy = TABLE_H / 2;
+          const r = 105;
+          const ring = [];
+          for (let i = 0; i < 9; i++) {
+            const a = (i / 9) * Math.PI * 2;
+            ring.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r });
+          }
+          // 把黑8（index 4）換到正右方最顯眼的位置
+          const tmp = ring[0];
+          ring[0] = ring[4];
+          ring[4] = tmp;
+          return {
+            cue: { x: cx, y: cy },
+            balls: ring
+          };
+        }
+      },
+      {
+        id: 'wall',
+        name: '嘆息之牆',
+        emoji: '🧱',
+        commentary: '【嘆息之牆陣】彩球手牽手排成銅牆鐵壁！來看看這桿能不能一穿九！',
+        bubble: '此路不通！',
+        getPositions() {
+          const list = [];
+          for (let i = 0; i < 9; i++) {
+            list.push({ x: 640, y: 92 + i * 42 });
+          }
+          return {
+            cue: { x: 220, y: TABLE_H / 2 },
+            balls: list
+          };
+        }
+      },
+      {
+        id: 'cross',
+        name: '聖光十字',
+        emoji: '✝️',
+        commentary: '【聖光十字陣】黑 8 老大坐鎮正中央，退散吧物理法則！',
+        bubble: '聖光庇佑！',
+        getPositions() {
+          const cx = 660, cy = TABLE_H / 2;
+          return {
+            cue: { x: 220, y: cy },
+            balls: [
+              { x: cx, y: cy - 88 },
+              { x: cx, y: cy - 44 },
+              { x: cx - 88, y: cy },
+              { x: cx - 44, y: cy },
+              { x: cx, y: cy },      // 黑8坐鎮十字中心
+              { x: cx + 44, y: cy },
+              { x: cx + 88, y: cy },
+              { x: cx, y: cy + 44 },
+              { x: cx, y: cy + 88 }
+            ]
+          };
+        }
+      },
+      {
+        id: 'buffet',
+        name: '洞口大放送',
+        emoji: '🎯',
+        commentary: '【洞口大放送陣】老闆佛心大特價！六顆球直接擺在洞口等你收割！',
+        bubble: '快推我下去！',
+        getPositions() {
+          return {
+            cue: { x: 320, y: TABLE_H / 2 },
+            balls: [
+              { x: 106, y: 106 },
+              { x: TABLE_W / 2, y: 98 },
+              { x: TABLE_W - 106, y: 106 },
+              { x: 106, y: TABLE_H - 106 },
+              { x: 660, y: TABLE_H / 2 }, // 黑8鎮守中路
+              { x: TABLE_W / 2, y: TABLE_H - 98 },
+              { x: TABLE_W - 106, y: TABLE_H - 106 },
+              { x: 715, y: TABLE_H / 2 - 44 },
+              { x: 715, y: TABLE_H / 2 + 44 }
+            ]
+          };
+        }
+      },
+      {
+        id: 'random',
+        name: '隨機大亂鬥',
+        emoji: '🎲',
+        commentary: '【隨機大亂鬥陣】球球們拒絕排隊，全部在桌上自由放飛自我啦！',
+        bubble: '別想管我！',
+        getPositions() {
+          const cue = { x: TABLE_W * 0.25, y: TABLE_H / 2 };
+          const placed = [];
+          for (let i = 0; i < 9; i++) {
+            let chosen = { x: 520 + (i % 3) * 60, y: 160 + Math.floor(i / 3) * 80 };
+            for (let attempt = 0; attempt < 60; attempt++) {
+              const rx = randRange(CUSHION + 55, TABLE_W - CUSHION - 55);
+              const ry = randRange(CUSHION + 55, TABLE_H - CUSHION - 55);
+              const nearCue = Math.hypot(rx - cue.x, ry - cue.y) < 75;
+              const nearPocket = POCKETS.some(p => Math.hypot(rx - p.x, ry - p.y) < 68);
+              const nearOther = placed.some(p => Math.hypot(rx - p.x, ry - p.y) < BALL_RADIUS * 2.7);
+              if (!nearCue && !nearPocket && !nearOther) {
+                chosen = { x: rx, y: ry };
+                break;
+              }
+            }
+            placed.push(chosen);
+          }
+          return { cue, balls: placed };
+        }
+      }
+    ];
+
+    // 隨機奇葩天災事件清單
+    const CHAOS_EVENTS = [
+      { id: 'ice',     name: '🧊 結冰溜冰場',   desc: '桌面結冰啦！摩擦力歸零，球球直接開啟冰壺模式！' },
+      { id: 'bounce',  name: '🪩 迪斯可彈力桌', desc: '桌邊變成彈跳床！越撞越嗨，小心眼花撩亂！' },
+      { id: 'wind',    name: '🌪️ 妖風陣陣',     desc: '球館冷氣開太強！移動中的球都會被妖風吹歪！' },
+      { id: 'chicken', name: '🐔 尖叫雞附身',   desc: '全場球球被尖叫雞附身！每次碰撞都會發出靈魂慘叫！' },
+      { id: 'tiny',    name: '🐜 縮小燈照到',   desc: '彩球全都變迷你了！考驗你視力的時刻到了！' },
+      { id: 'magnet',  name: '💞 球球相愛磁力', desc: '彩球之間產生神祕吸引力，大家決定抱團取暖！' },
+      { id: 'runaway', name: '🏃 球球塊陶啊',   desc: '被你瞄準的彩球會嚇到自己滑步逃跑！快用假動作騙牠們！' },
+      { id: 'tornado', name: '🌀 迷你龍捲風',   desc: '桌面上出現失控小龍捲風！靠近的球都會被捲起來亂甩！' }
+    ];
+
+    // 搞笑對話庫
+    const HIT_QUOTES = [
+      '痛死啦！', '別打我臉！', '母湯喔！', '救命啊！', '嗚哇！',
+      '借過借過！', '輕一點啦！', '要飛起來了！', '阿娘喂！', '沒禮貌！'
+    ];
+    const POCKET_QUOTES = [
+      '886～', '先下班囉！', '黑洞好黑！', '我還會回來的！',
+      '再見了世界！', '這洞有Wi-Fi嗎？', '下去領便當！'
+    ];
+    const SCRATCH_QUOTES = [
+      '白球決定提早下班！這就是傳說中的洗袋嗎？',
+      '哎呀！白球自己跳坑了！扣你 50 分以示懲戒！',
+      '白球：這裡太危險，我先躲進洞裡了！',
+      '洗袋啦！你的準心是不是去度蜜月了？'
+    ];
+    const MISS_QUOTES = [
+      '這桿力道...你是在幫空氣按摩嗎？',
+      '球球們表示：剛剛是有風吹過嗎？',
+      '哇！完美避開所有球袋！這也是一種天賦！',
+      '沒關係，我們玩的是開心，不是準度（拍肩）。'
+    ];
+    const SCORE_QUOTES = [
+      '漂亮！物理老師在旁邊感動到哭泣！',
+      '水啦！那顆球直接被你送去異世界！',
+      '神乎其技！這球連阿嬤看了都喊讚！',
+      '進洞啦！這準度該去報名奧運搞笑項目了！'
+    ];
+    const COMBO_QUOTES = [
+      '雙響炮！！這是一石二鳥的最高境界嗎？！',
+      '連進好幾顆！你是不是偷開外掛？！',
+      '太扯啦！球桌都在為你尖叫！'
+    ];
+    const BANANA_QUOTES = [
+      '踩到香蕉皮滑倒啦！這什麼馬力歐賽車劇情！',
+      '誰亂丟垃圾！球球直接原地起飛啦！',
+      '滑溜溜～完美詮釋什麼叫「出軌」！'
+    ];
+    const PORTAL_QUOTES = [
+      '時空穿越！', '我在哪裡？！', '暈門了啦！', '任意門超讚！', '咻——！'
+    ];
+    const CHICKEN_QUOTES = [
+      '咕啊！！', '嗷嗚！！', '嘎啊！！', '叫破喉嚨啦！', '別捏我！'
+    ];
+    const LAST_BALL_QUOTES = [
+      '不要過來！！', '放過我吧！', '我還有家人要養！', '救命啊老闆！'
+    ];
+    const RUNAWAY_QUOTES = [
+      '塊陶啊！', '別瞄我！', '你打不到我～', '閃喔！', '休想！'
+    ];
+    const CAT_QUOTES = [
+      '喵！這顆歸我管！', '朕幫你推一把！', '桌上怎麼有玩具？拍！', '橘貓出巡，全體閃開！'
+    ];
+    // 直播觀眾席爆笑彈幕庫
+    const DANMAKU_HYPE = [
+      '666666666', '物理老師哭暈在廁所', '這球有開掛吧？！', '神仙打球！！',
+      '太扯了啦wwww', '全場起立鼓掌👏', '主播太神啦！', '這特效經費在燃燒🔥',
+      '球館老闆正在報警', '奧運欠你一面金牌🏅'
+    ];
+    const DANMAKU_FAIL = [
+      '笑死wwwwww', '老闆我要退費！', '準心去度蜜月了嗎', '白球：先下班囉88',
+      '空氣表示很痛', '這是搞笑台嗎😂', '好險我有錄影', '悲劇長號預備備🎺'
+    ];
+    const DANMAKU_CHAOS = [
+      '橘貓才是本體🐱', '這還是撞球嗎？！', '物理引擎送醫急救中🚑',
+      '快逃啊球球們！', '太亂來了我喜歡', '經費不足警告⚠️', '綜藝節目現場直播中📺',
+      '這就是替身攻擊嗎？！', '戰鬥力超過9000！！', '教練我想打撞球😭',
+      '歐拉歐拉歐拉！！', '真相永遠只有一個👓', '不要停下來啊！！'
+    ];
+    const ANIME_FLASHBACK_QUOTES = [
+      '「這顆球...讓我想起那年夏天沒及格的物理課...」',
+      '「教練...我真的好想把這顆球打進洞裡...」',
+      '「只要心中有愛與羈絆，球就會自己滾進洞（並沒有）」',
+      '「難道...這就是傳說中的主角光環嗎？！」'
+    ];
+
+    // --- 2. 音效合成器 (Tone.js) ---
+    class FunnyAudio {
+      constructor() {
+        this.muted = false;
+        this.initialized = false;
+        this.bgmStep = 0;
+        this.bgmStyleIndex = 0;
+        this.eventMode = null;
+        this.djIndex = 0;
+        this.bgmStyles = [
+          { id: 'circus', name: '馬戲團', emoji: '🎪', bpm: 138 },
+          { id: 'disco',  name: '迪斯可', emoji: '🪩', bpm: 124 },
+          { id: 'jazz',   name: '爵士館', emoji: '🎷', bpm: 96 },
+          { id: 'off',    name: '已關閉', emoji: '🔇', bpm: 120 }
+        ];
+      }
+
+      // 必須在使用者第一次互動時啟動 AudioContext
+      init() {
+        if (this.initialized) return;
+        try {
+          if (typeof Tone !== 'undefined') {
+            Tone.start();
+            // 球撞球清脆/搞笑音
+            this.hitSynth = new Tone.MembraneSynth({
+              pitchDecay: 0.03,
+              octaves: 3,
+              envelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.05 }
+            }).toDestination();
+            this.hitSynth.volume.value = -8;
+
+            // 彈簧/滑倒音
+            this.boingSynth = new Tone.Synth({
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.01, decay: 0.25, sustain: 0.1, release: 0.2 }
+            }).toDestination();
+            this.boingSynth.volume.value = -6;
+
+            // 進袋/勝利和弦音
+            this.polySynth = new Tone.PolySynth(Tone.Synth).toDestination();
+            this.polySynth.volume.value = -8;
+
+            // 屁聲/震動低頻音
+            this.fartSynth = new Tone.FMSynth({
+              harmonicity: 0.5,
+              modulationIndex: 12,
+              oscillator: { type: 'sawtooth' },
+              envelope: { attack: 0.01, decay: 0.25, sustain: 0, release: 0.1 }
+            }).toDestination();
+            this.fartSynth.volume.value = -6;
+
+            // 噪聲合成器（忍者煙霧、鼓聲鈸響、節奏打擊）
+            this.noiseSynth = new Tone.NoiseSynth({
+              noise: { type: 'white' },
+              envelope: { attack: 0.005, decay: 0.1, sustain: 0 }
+            }).toDestination();
+            this.noiseSynth.volume.value = -16;
+
+            // 卡通木琴/旋律合成器（背景音樂旋律、逃跑碎步、迪斯可碰撞音階）
+            this.marimbaSynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.005, decay: 0.18, sustain: 0.05, release: 0.15 }
+            }).toDestination();
+            this.marimbaSynth.volume.value = -15;
+
+            // 背景音樂低音貝斯
+            this.bassSynth = new Tone.Synth({
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.01, decay: 0.2, sustain: 0.2, release: 0.15 }
+            }).toDestination();
+            this.bassSynth.volume.value = -14;
+
+            // 管樂/喇叭合成器（悲劇長號、空氣喇叭、緊張和弦）
+            this.brassSynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'sawtooth' },
+              envelope: { attack: 0.02, decay: 0.2, sustain: 0.4, release: 0.25 }
+            }).toDestination();
+            this.brassSynth.volume.value = -13;
+
+            // 啟動動態背景音樂循環
+            this.setupBGM();
+            this.initialized = true;
+          }
+        } catch (e) {
+          console.warn('音效初始化略過:', e);
+        }
+      }
+
+      // 建立 Tone.Transport 動態配樂迴圈
+      setupBGM() {
+        try {
+          const style = this.bgmStyles[this.bgmStyleIndex];
+          Tone.Transport.bpm.value = style.bpm;
+          this.bgmLoop = new Tone.Loop((time) => {
+            if (this.muted) return;
+            const current = this.bgmStyles[this.bgmStyleIndex];
+            if (current.id === 'off') return;
+            // 若觸發「迪斯可彈力桌」事件，自動切換為熱血迪斯可節奏
+            const activeStyleId = this.eventMode === 'bounce' ? 'disco' : current.id;
+            this.playBgmStep(activeStyleId, this.bgmStep, time);
+            this.bgmStep = (this.bgmStep + 1) % 16;
+          }, '8n');
+          this.bgmLoop.start(0);
+          if (style.id !== 'off') {
+            Tone.Transport.start();
+          }
+        } catch (e) {}
+      }
+
+      // 依風格演奏單一步進配樂
+      playBgmStep(styleId, step, time) {
+        try {
+          if (styleId === 'circus') {
+            // 歡樂馬戲團：蹦恰恰低音 + 俏皮跳躍旋律
+            const bassNotes = ['C3', 'G2', 'F2', 'G2', 'C3', 'G2', 'D3', 'G2'];
+            const melody = ['E5', 'D#5', 'E5', 'G5', 'C5', null, 'A4', 'C5', 'D5', 'F5', 'E5', 'D5', 'C5', null, 'G4', null];
+            if (step % 2 === 0) {
+              this.bassSynth.triggerAttackRelease(bassNotes[Math.floor(step / 2)], '8n', time);
+            } else {
+              this.noiseSynth.triggerAttackRelease('32n', time);
+            }
+            if (melody[step]) {
+              this.marimbaSynth.triggerAttackRelease(melody[step], '16n', time);
+            }
+          } else if (styleId === 'disco') {
+            // 迪斯可舞廳：四拍重擊 + 八度放克貝斯 + 合成器和弦
+            const funkBass = ['A2', 'A3', 'A2', 'A3', 'C3', 'C4', 'D3', 'D4', 'E3', 'E4', 'D3', 'D4', 'C3', 'G2', 'A2', 'E2'];
+            this.bassSynth.triggerAttackRelease(funkBass[step], '16n', time);
+            if (step % 4 === 0) {
+              this.hitSynth.triggerAttackRelease('C2', '16n', time);
+            }
+            if (step % 2 === 1) {
+              this.noiseSynth.triggerAttackRelease('32n', time);
+            }
+            if (step === 2 || step === 10) {
+              this.marimbaSynth.triggerAttackRelease(['A4', 'C5', 'E5'], '16n', time);
+            } else if (step === 6 || step === 14) {
+              this.marimbaSynth.triggerAttackRelease(['D4', 'F4', 'A4'], '16n', time);
+            }
+          } else if (styleId === 'jazz') {
+            // 慵懶爵士館：行走貝斯 + 柔和七和弦
+            const walkBass = ['C2', 'E2', 'G2', 'A2', 'D2', 'F2', 'A2', 'G2'];
+            if (step % 2 === 0) {
+              this.bassSynth.triggerAttackRelease(walkBass[Math.floor(step / 2)], '4n', time);
+            }
+            if (step === 0 || step === 10) {
+              this.marimbaSynth.triggerAttackRelease(['E4', 'G4', 'B4', 'D5'], '8n', time);
+            } else if (step === 6 || step === 14) {
+              this.marimbaSynth.triggerAttackRelease(['F4', 'A4', 'C5', 'E5'], '8n', time);
+            }
+          }
+        } catch (e) {}
+      }
+
+      // 切換背景音樂風格
+      cycleBGM() {
+        this.init();
+        this.bgmStyleIndex = (this.bgmStyleIndex + 1) % this.bgmStyles.length;
+        const style = this.bgmStyles[this.bgmStyleIndex];
+        try {
+          if (style.id === 'off') {
+            Tone.Transport.pause();
+          } else {
+            Tone.Transport.bpm.value = this.eventMode === 'bounce' ? 128 : style.bpm;
+            if (Tone.Transport.state !== 'started') {
+              Tone.Transport.start();
+            }
+          }
+        } catch (e) {}
+        return style;
+      }
+
+      // 配合奇葩事件調整配樂氛圍
+      setEventMode(eventId) {
+        this.eventMode = eventId;
+        if (!this.initialized) return;
+        try {
+          const style = this.bgmStyles[this.bgmStyleIndex];
+          if (style.id !== 'off') {
+            Tone.Transport.bpm.value = eventId === 'bounce' ? 128 : style.bpm;
+          }
+        } catch (e) {}
+      }
+
+      setMuted(mute) {
+        this.muted = mute;
+        try {
+          if (mute) {
+            Tone.Transport.pause();
+          } else if (this.initialized && this.bgmStyles[this.bgmStyleIndex].id !== 'off') {
+            Tone.Transport.start();
+          }
+        } catch (e) {}
+      }
+
+      playHit(intensity = 0.5) {
+        if (this.muted || !this.initialized) return;
+        try {
+          const pitch = 140 + Math.min(intensity, 1) * 260 + (Math.random() * 40 - 20);
+          this.hitSynth.triggerAttackRelease(pitch, '32n');
+        } catch (e) {}
+      }
+
+      // 迪斯可彈力桌專屬：五聲音階音樂碰撞
+      playMusicalHit() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const scale = ['C5', 'D5', 'E5', 'G5', 'A5', 'C6', 'D6'];
+          this.marimbaSynth.triggerAttackRelease(pickRandom(scale), '16n');
+        } catch (e) {}
+      }
+
+      // 蓄力拖曳段數升調音效
+      playChargeTick(level) {
+        if (this.muted || !this.initialized) return;
+        try {
+          const notes = ['C4', 'E4', 'G4', 'C5'];
+          const note = notes[Math.min(level - 1, notes.length - 1)] || 'C4';
+          this.marimbaSynth.triggerAttackRelease(note, '32n');
+        } catch (e) {}
+      }
+
+      // 全壘打超大力道歡呼滑音
+      playHomerun() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          this.boingSynth.frequency.cancelScheduledValues(now);
+          this.boingSynth.triggerAttackRelease(320, '8n', now);
+          this.boingSynth.frequency.setValueAtTime(320, now);
+          this.boingSynth.frequency.exponentialRampToValueAtTime(1250, now + 0.22);
+          this.polySynth.triggerAttackRelease(['C5', 'G5', 'C6'], '8n', now + 0.12);
+        } catch (e) {}
+      }
+
+      // 經典悲劇長號（Wah-Wah-Wah-Waaah）
+      playSadTrombone() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          this.brassSynth.triggerAttackRelease('Bb3', '8n', now);
+          this.brassSynth.triggerAttackRelease('A3', '8n', now + 0.22);
+          this.brassSynth.triggerAttackRelease('Ab3', '8n', now + 0.44);
+          this.brassSynth.triggerAttackRelease('G3', '2n', now + 0.66);
+        } catch (e) {}
+      }
+
+      // 連進球凱旋號角
+      playComboFanfare(count = 2) {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          const notes = count >= 3 ? ['C5', 'E5', 'G5', 'B5', 'C6'] : ['C5', 'E5', 'G5', 'C6'];
+          notes.forEach((n, i) => {
+            this.polySynth.triggerAttackRelease(n, '16n', now + i * 0.08);
+          });
+        } catch (e) {}
+      }
+
+      // 影分身忍者煙霧與和風五聲音階
+      playNinjaPoof() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          this.noiseSynth.triggerAttackRelease('8n', now);
+          this.marimbaSynth.triggerAttackRelease('E5', '32n', now + 0.03);
+          this.marimbaSynth.triggerAttackRelease('A5', '32n', now + 0.09);
+          this.marimbaSynth.triggerAttackRelease('B5', '16n', now + 0.15);
+        } catch (e) {}
+      }
+
+      // 球球塊陶啊：卡通躡手躡腳碎步音
+      playRunawayStep() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          this.marimbaSynth.triggerAttackRelease(pickRandom(['C6', 'D6', 'E6', 'G6']), '64n', now);
+        } catch (e) {}
+      }
+
+      // 最後一顆球登場：戲劇張力「登-登-登！」
+      playDramaticChord() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          this.brassSynth.triggerAttackRelease(['Eb3', 'G3', 'Bb3'], '16n', now);
+          this.brassSynth.triggerAttackRelease(['D3', 'F#3', 'A3'], '16n', now + 0.18);
+          this.brassSynth.triggerAttackRelease(['C3', 'Eb3', 'G3'], '4n', now + 0.36);
+        } catch (e) {}
+      }
+
+      // DJ 搞笑喇叭按鈕：輪播 4 種經典綜藝音效
+      playDJHorn() {
+        this.init();
+        const choice = this.djIndex % 4;
+        this.djIndex++;
+        if (this.muted || !this.initialized) {
+          return { label: '🔇 靜音中', quote: '先打開音效才能聽搞笑喇叭喔！' };
+        }
+        try {
+          const now = Tone.now();
+          if (choice === 0) {
+            // 電音空氣喇叭 BAA-BAA-BAAAA!
+            this.brassSynth.triggerAttackRelease(['F4', 'A4', 'C5'], '16n', now);
+            this.brassSynth.triggerAttackRelease(['F4', 'A4', 'C5'], '16n', now + 0.14);
+            this.brassSynth.triggerAttackRelease(['F4', 'A4', 'C5'], '4n', now + 0.28);
+            return { label: '📢 叭叭叭──！！', quote: 'DJ 空氣喇叭炸裂！全場球球耳朵都快聾啦！' };
+          } else if (choice === 1) {
+            // 綜藝冷笑話鼓聲 Ba-Dum-Tss!
+            this.hitSynth.triggerAttackRelease('G2', '16n', now);
+            this.hitSynth.triggerAttackRelease('C2', '16n', now + 0.16);
+            this.noiseSynth.triggerAttackRelease('4n', now + 0.32);
+            return { label: '🥁 咚咚鏘！', quote: 'Ba-Dum-Tss！這桿冷笑話給 100 分！' };
+          } else if (choice === 2) {
+            // 悲劇長號
+            this.playSadTrombone();
+            return { label: '🎺 哇哇哇哇～', quote: '悲劇長號響起！誰又把球打飛了？' };
+          } else {
+            // 超鬧卡通彈簧音
+            this.boingSynth.frequency.cancelScheduledValues(now);
+            this.boingSynth.triggerAttackRelease(180, '4n', now);
+            this.boingSynth.frequency.setValueAtTime(180, now);
+            this.boingSynth.frequency.exponentialRampToValueAtTime(780, now + 0.12);
+            this.boingSynth.frequency.exponentialRampToValueAtTime(260, now + 0.24);
+            this.boingSynth.frequency.exponentialRampToValueAtTime(920, now + 0.36);
+            return { label: '🌀 ㄉㄨㄞ呦呦！', quote: '卡通彈簧音效發動！整個撞球館充滿了彈性！' };
+          }
+        } catch (e) {
+          return { label: '🎺 叭！', quote: '搞笑喇叭出動！' };
+        }
+      }
+
+      playCueStrike(cueId) {
+        if (this.muted || !this.initialized) return;
+        try {
+          if (cueId === 'plunger') {
+            // 馬桶吸盤「啵」一聲
+            const now = Tone.now();
+            this.boingSynth.frequency.setValueAtTime(180, now);
+            this.boingSynth.frequency.exponentialRampToValueAtTime(520, now + 0.1);
+            this.boingSynth.triggerAttackRelease(180, '16n', now);
+          } else if (cueId === 'fish') {
+            // 鹹魚巴掌聲
+            this.fartSynth.triggerAttackRelease(110, '16n');
+          } else if (cueId === 'slipper') {
+            // 藍白拖響亮「啪」一聲
+            this.hitSynth.triggerAttackRelease(420, '32n');
+            this.fartSynth.triggerAttackRelease(160, '32n');
+          } else if (cueId === 'chicken') {
+            // 尖叫雞球桿慘叫
+            this.playChicken();
+          } else if (cueId === 'wand') {
+            // 仙女棒閃亮魔法音
+            const now = Tone.now();
+            this.polySynth.triggerAttackRelease(['E6', 'G#6', 'B6'], '32n', now);
+          } else if (cueId === 'drumstick') {
+            // 雞腿悶響
+            this.hitSynth.triggerAttackRelease(120, '16n');
+          } else {
+            this.hitSynth.triggerAttackRelease(220, '16n');
+          }
+        } catch (e) {}
+      }
+
+      playPortal() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          this.boingSynth.triggerAttackRelease(300, '8n', now);
+          this.boingSynth.frequency.setValueAtTime(280, now);
+          this.boingSynth.frequency.exponentialRampToValueAtTime(1100, now + 0.14);
+        } catch (e) {}
+      }
+
+      playChicken() {
+        if (this.muted || !this.initialized) return;
+        try {
+          // 模擬尖叫雞由高往低拉長的慘叫聲
+          const now = Tone.now();
+          const startFreq = 720 + Math.random() * 260;
+          this.boingSynth.triggerAttackRelease(startFreq, '8n', now);
+          this.boingSynth.frequency.setValueAtTime(startFreq, now);
+          this.boingSynth.frequency.exponentialRampToValueAtTime(210, now + 0.18);
+        } catch (e) {}
+      }
+
+      playVacuum() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          this.fartSynth.triggerAttackRelease(95, '4n', now);
+          this.fartSynth.frequency.exponentialRampToValueAtTime(260, now + 0.25);
+        } catch (e) {}
+      }
+
+      playExplosion() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          this.fartSynth.triggerAttackRelease(55, '2n', now);
+          this.hitSynth.triggerAttackRelease(80, '4n', now);
+        } catch (e) {}
+      }
+
+      playMeow() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          this.boingSynth.triggerAttackRelease(620, '8n', now);
+          this.boingSynth.frequency.setValueAtTime(520, now);
+          this.boingSynth.frequency.exponentialRampToValueAtTime(920, now + 0.08);
+          this.boingSynth.frequency.exponentialRampToValueAtTime(460, now + 0.22);
+        } catch (e) {}
+      }
+
+      playPocket(isScratch = false) {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          if (isScratch) {
+            // 洗袋悲劇下滑音
+            this.boingSynth.triggerAttackRelease(380, '8n', now);
+            this.boingSynth.frequency.exponentialRampToValueAtTime(90, now + 0.35);
+          } else {
+            // 開心進袋叮咚音
+            this.polySynth.triggerAttackRelease(['C5', 'E5', 'G5'], '16n', now);
+            this.polySynth.triggerAttackRelease(['C6'], '8n', now + 0.09);
+          }
+        } catch (e) {}
+      }
+
+      playBananaSlip() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          this.boingSynth.triggerAttackRelease(250, '4n', now);
+          this.boingSynth.frequency.setValueAtTime(250, now);
+          this.boingSynth.frequency.exponentialRampToValueAtTime(950, now + 0.15);
+          this.boingSynth.frequency.exponentialRampToValueAtTime(300, now + 0.3);
+        } catch (e) {}
+      }
+
+      playEarthquake() {
+        if (this.muted || !this.initialized) return;
+        try {
+          this.fartSynth.triggerAttackRelease(65, '4n');
+        } catch (e) {}
+      }
+
+      playPowerup() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          this.polySynth.triggerAttackRelease(['D5'], '32n', now);
+          this.polySynth.triggerAttackRelease(['F#5'], '32n', now + 0.07);
+          this.polySynth.triggerAttackRelease(['A5'], '16n', now + 0.14);
+        } catch (e) {}
+      }
+
+      playWin() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          const notes = ['C5', 'E5', 'G5', 'C6'];
+          notes.forEach((n, i) => {
+            this.polySynth.triggerAttackRelease(n, '8n', now + i * 0.12);
+          });
+        } catch (e) {}
+      }
+
+      // 八點檔天打雷劈雷鳴音效
+      playThunder() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          this.noiseSynth.triggerAttackRelease('2n', now);
+          this.fartSynth.triggerAttackRelease(48, '2n', now);
+          this.hitSynth.triggerAttackRelease(95, '8n', now + 0.05);
+        } catch (e) {}
+      }
+
+      // 幽浮外星人降臨顫音
+      playUfo() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          this.boingSynth.frequency.cancelScheduledValues(now);
+          this.boingSynth.triggerAttackRelease(680, '2n', now);
+          this.boingSynth.frequency.setValueAtTime(680, now);
+          this.boingSynth.frequency.exponentialRampToValueAtTime(980, now + 0.12);
+          this.boingSynth.frequency.exponentialRampToValueAtTime(520, now + 0.24);
+          this.boingSynth.frequency.exponentialRampToValueAtTime(1040, now + 0.36);
+        } catch (e) {}
+      }
+
+      // 經典「To Be Continued」吉他撥弦風格音效
+      playToBeContinued() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          const notes = ['E4', 'G4', 'A4', 'B4', 'D5', 'E5'];
+          notes.forEach((n, i) => {
+            this.marimbaSynth.triggerAttackRelease(n, '16n', now + i * 0.065);
+          });
+          this.bassSynth.triggerAttackRelease('E2', '2n', now + 0.36);
+          this.brassSynth.triggerAttackRelease(['E3', 'B3', 'E4'], '4n', now + 0.38);
+        } catch (e) {}
+      }
+
+      // 動漫冷場烏鴉叫「阿呆～阿呆～」
+      playCrowCaw() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          [0, 0.28].forEach(offset => {
+            this.fartSynth.triggerAttackRelease(240, '16n', now + offset);
+            this.boingSynth.frequency.cancelScheduledValues(now + offset);
+            this.boingSynth.triggerAttackRelease(460, '16n', now + offset);
+            this.boingSynth.frequency.setValueAtTime(460, now + offset);
+            this.boingSynth.frequency.exponentialRampToValueAtTime(290, now + offset + 0.16);
+          });
+        } catch (e) {}
+      }
+
+      // 超級賽亞人爆氣覺醒音效
+      playPowerAura() {
+        if (this.muted || !this.initialized) return;
+        try {
+          const now = Tone.now();
+          this.noiseSynth.triggerAttackRelease('4n', now);
+          this.brassSynth.triggerAttackRelease(['C4', 'G4', 'C5'], '8n', now);
+          this.polySynth.triggerAttackRelease(['E5', 'G5', 'C6', 'E6'], '4n', now + 0.12);
+        } catch (e) {}
+      }
+    }
+
+    const audio = new FunnyAudio();
+
+    // --- 3. 遊戲全域狀態 ---
+    const canvas = document.getElementById('poolCanvas');
+    const ctx = canvas.getContext('2d');
+    const tableWrapper = document.getElementById('tableWrapper');
+
+    let balls = [];
+    let bananas = [];        // 桌上的香蕉皮陷阱
+    let portals = [];        // 桌上成對的任意門 [藍門, 橘門]
+    let particles = [];      // 特效粒子（星星、汗滴、綠煙、彩帶）
+    let floatingTexts = [];  // 漂浮漫畫文字與對話框
+    let shockwaves = [];     // 炸彈衝擊波光環
+    let danmakus = [];       // 直播觀眾席爆笑彈幕
+    let souls = [];          // 球球進洞後的靈魂升天小天使
+    let fireworks = [];      // 慶祝煙火
+    let paparazzi = [];      // 巨星狗仔閃光燈
+    let lightnings = [];     // 八點檔天打雷劈閃電
+    let comicStamps = [];    // 漫畫擬聲詞爆炸貼紙
+    let ufos = [];           // 幽浮外星綁架光束
+    let memeRain = [];       // 無厘頭迷因雨（珍奶、雞排、便便、鈔票等）
+    let animeCrows = [];     // 動漫冷場烏鴉群（阿呆～阿呆～）
+    let menacingTexts = [];  // JOJO 風格「ゴゴゴゴ / ドドドド」紫紅擬聲字
+    let sakuraPetals = [];   // 動漫回憶殺飄落櫻花瓣
+    let catPaw = null;       // 搗蛋橘貓爪動畫狀態
+    let tornado = null;      // 迷你龍捲風狀態
+
+    let score = 0;
+    let shots = 0;
+    let giantUses = 2;
+    let shakeUses = 2;
+    let vacuumUses = 2;
+    let catUses = 2;
+    let bombUses = 2;
+    let cloneUses = 2;
+    let isGiantActive = false;
+    let isVacuumActive = false;
+    let isBombActive = false;
+    let isCloneActive = false;
+    let isSuperSaiyan = false;
+    let currentCueIndex = 0;
+    let currentRackIndex = 0;
+    let activeEvent = null;
+    let eventTurnsLeft = 0;
+    let isMoving = false;
+    let gameWon = false;
+    let shotPottedCount = 0;
+    let shotScratched = false;
+    let lastChargeLevel = 0;
+    let lastShotPower = 0;
+
+    // 戲劇導演系統狀態（慢動作、電影黑邊、日漫集中線、WASTED 濾鏡、鏡頭震動、特寫縮放、奧義切入、新聞跑馬燈）
+    let dramaEnabled = true;
+    const drama = {
+      slowMoTimer: 0,
+      slowMoFactor: 0.28,
+      slowMoAccum: 0,
+      hitStop: 0,
+      zoom: 1,
+      targetZoom: 1,
+      letterbox: 0,
+      targetLetterbox: 0,
+      speedLinesTimer: 0,
+      speedLinesColor: '#ffffff',
+      flashAlpha: 0,
+      flashColor: '#ffffff',
+      wastedTimer: 0,
+      bannerText: '',
+      bannerSub: '',
+      bannerColor: '#fde047',
+      bannerTimer: 0,
+      bannerMax: 65,
+      cutInTimer: 0,
+      cutInMax: 46,
+      cutInEmoji: '🔥',
+      cutInTitle: '',
+      cutInColor: '#f472b6',
+      tickerText: '',
+      tickerX: TABLE_W,
+      tickerTimer: 0,
+      glitchTimer: 0,
+      tbcTimer: 0,
+      camShake: 0,
+      focusX: TABLE_W / 2,
+      focusY: TABLE_H / 2
+    };
+
+    // 拖曳瞄準狀態
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let dragCurrent = { x: 0, y: 0 };
+
+    // DOM 元素快取
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const ballsLeftDisplay = document.getElementById('ballsLeftDisplay');
+    const shotsDisplay = document.getElementById('shotsDisplay');
+    const commentaryText = document.getElementById('commentaryText');
+    const commentaryBox = document.getElementById('commentaryBox');
+    const announcerIcon = document.getElementById('announcerIcon');
+    const powerBadge = document.getElementById('powerBadge');
+    const powerBar = document.getElementById('powerBar');
+    const powerText = document.getElementById('powerText');
+    const cueBtn = document.getElementById('cueBtn');
+    const cueEmoji = document.getElementById('cueEmoji');
+    const cueName = document.getElementById('cueName');
+    const rackBtn = document.getElementById('rackBtn');
+    const rackEmoji = document.getElementById('rackEmoji');
+    const rackName = document.getElementById('rackName');
+    const giantBtn = document.getElementById('giantBtn');
+    const giantCountEl = document.getElementById('giantCount');
+    const shakeBtn = document.getElementById('shakeBtn');
+    const shakeCountEl = document.getElementById('shakeCount');
+    const bananaBtn = document.getElementById('bananaBtn');
+    const portalBtn = document.getElementById('portalBtn');
+    const vacuumBtn = document.getElementById('vacuumBtn');
+    const vacuumCountEl = document.getElementById('vacuumCount');
+    const catBtn = document.getElementById('catBtn');
+    const catCountEl = document.getElementById('catCount');
+    const bombBtn = document.getElementById('bombBtn');
+    const bombCountEl = document.getElementById('bombCount');
+    const cloneBtn = document.getElementById('cloneBtn');
+    const cloneCountEl = document.getElementById('cloneCount');
+    const eventBtn = document.getElementById('eventBtn');
+    const eventBanner = document.getElementById('eventBanner');
+    const eventBannerText = document.getElementById('eventBannerText');
+    const resetBtn = document.getElementById('resetBtn');
+    const bgmBtn = document.getElementById('bgmBtn');
+    const hornBtn = document.getElementById('hornBtn');
+    const dramaBtn = document.getElementById('dramaBtn');
+    const showBtn = document.getElementById('showBtn');
+    const absurdBtn = document.getElementById('absurdBtn');
+    const animeBtn = document.getElementById('animeBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    const winModal = document.getElementById('winModal');
+    const playAgainBtn = document.getElementById('playAgainBtn');
+
+    // --- 4. 輔助函數 ---
+    function randRange(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function setCommentary(text, icon = '🎙️') {
+      commentaryText.textContent = text;
+      announcerIcon.textContent = icon;
+      commentaryBox.classList.remove('commentary-pop');
+      void commentaryBox.offsetWidth; // 觸發重繪以重播動畫
+      commentaryBox.classList.add('commentary-pop');
+    }
+
+    function updateHUD() {
+      scoreDisplay.textContent = score;
+      const coloredLeft = balls.filter(b => !b.isCue && !b.isClone && !b.potted).length;
+      ballsLeftDisplay.textContent = coloredLeft;
+      shotsDisplay.textContent = shots;
+      giantCountEl.textContent = giantUses;
+      shakeCountEl.textContent = shakeUses;
+      vacuumCountEl.textContent = vacuumUses;
+      catCountEl.textContent = catUses;
+      bombCountEl.textContent = bombUses;
+      cloneCountEl.textContent = cloneUses;
+
+      giantBtn.disabled = giantUses <= 0 || isGiantActive || isMoving;
+      shakeBtn.disabled = shakeUses <= 0;
+      vacuumBtn.disabled = vacuumUses <= 0 || isVacuumActive;
+      catBtn.disabled = catUses <= 0 || catPaw !== null || gameWon;
+      bombBtn.disabled = bombUses <= 0 || isBombActive || isMoving;
+      cloneBtn.disabled = cloneUses <= 0 || isCloneActive || isMoving;
+
+      // 更新奇葩事件橫幅
+      if (activeEvent) {
+        eventBanner.classList.remove('hidden');
+        eventBannerText.textContent = `${activeEvent.name}（剩餘 ${eventTurnsLeft} 桿）`;
+      } else {
+        eventBanner.classList.add('hidden');
+      }
+    }
+
+    // 產生漫畫文字/對話泡泡
+    function spawnSpeech(x, y, text, color = '#ffffff', bg = '#1a1423', duration = 70) {
+      floatingTexts.push({
+        x,
+        y: y - 24,
+        vy: -0.7,
+        text,
+        color,
+        bg,
+        life: duration,
+        maxLife: duration,
+        scale: 1
+      });
+    }
+
+    // 觸發電影級／漫畫級戲劇特效
+    function triggerDrama(opts = {}) {
+      if (!dramaEnabled) return;
+      if (opts.slowMo) {
+        drama.slowMoTimer = Math.max(drama.slowMoTimer, opts.slowMo);
+        drama.slowMoFactor = opts.slowMoFactor || 0.28;
+      }
+      if (opts.hitStop) {
+        drama.hitStop = Math.max(drama.hitStop, opts.hitStop);
+      }
+      if (opts.zoom) {
+        drama.targetZoom = Math.max(drama.targetZoom, opts.zoom);
+      }
+      if (opts.letterbox) {
+        drama.targetLetterbox = 52;
+      }
+      if (opts.speedLines) {
+        drama.speedLinesTimer = Math.max(drama.speedLinesTimer, opts.speedLines);
+        drama.speedLinesColor = opts.speedLinesColor || '#ffffff';
+      }
+      if (opts.flash) {
+        drama.flashAlpha = Math.max(drama.flashAlpha, opts.flash);
+        drama.flashColor = opts.flashColor || '#ffffff';
+      }
+      if (opts.wasted) {
+        drama.wastedTimer = Math.max(drama.wastedTimer, opts.wasted);
+      }
+      if (opts.shake) {
+        drama.camShake = Math.max(drama.camShake, opts.shake);
+      }
+      if (opts.banner) {
+        drama.bannerText = opts.banner;
+        drama.bannerSub = opts.sub || '';
+        drama.bannerColor = opts.bannerColor || '#fde047';
+        drama.bannerMax = opts.bannerDuration || 70;
+        drama.bannerTimer = drama.bannerMax;
+      }
+      if (typeof opts.focusX === 'number' && typeof opts.focusY === 'number') {
+        drama.focusX = opts.focusX;
+        drama.focusY = opts.focusY;
+      } else {
+        drama.focusX = TABLE_W / 2;
+        drama.focusY = TABLE_H / 2;
+      }
+    }
+
+    // 重置所有戲劇特效
+    function resetDrama() {
+      drama.slowMoTimer = 0;
+      drama.slowMoAccum = 0;
+      drama.hitStop = 0;
+      drama.zoom = 1;
+      drama.targetZoom = 1;
+      drama.letterbox = 0;
+      drama.targetLetterbox = 0;
+      drama.speedLinesTimer = 0;
+      drama.flashAlpha = 0;
+      drama.wastedTimer = 0;
+      drama.bannerTimer = 0;
+      drama.cutInTimer = 0;
+      drama.tickerTimer = 0;
+      drama.glitchTimer = 0;
+      drama.tbcTimer = 0;
+      drama.camShake = 0;
+      danmakus = [];
+      souls = [];
+      fireworks = [];
+      paparazzi = [];
+      lightnings = [];
+      comicStamps = [];
+      ufos = [];
+      memeRain = [];
+      animeCrows = [];
+      menacingTexts = [];
+      sakuraPetals = [];
+    }
+
+    // 召喚動漫冷場烏鴉群（阿呆～阿呆～ ......）
+    function spawnAnimeCrows(count = 3) {
+      if (!dramaEnabled) return;
+      audio.playCrowCaw();
+      for (let i = 0; i < count; i++) {
+        animeCrows.push({
+          x: TABLE_W + 40 + i * 95,
+          y: randRange(95, 220),
+          vx: -randRange(3.4, 4.6),
+          flapPhase: Math.random() * Math.PI * 2,
+          text: i === 0 ? '阿呆～阿呆～' : (i === 1 ? '......' : '嘎...嘎...')
+        });
+      }
+    }
+
+    // 召喚 JOJO 風格紫紅擬聲字（ゴゴゴゴ / ドドドド）
+    function spawnMenacing(x, y, count = 5) {
+      if (!dramaEnabled) return;
+      const glyphs = ['ゴ', 'ド', 'バ', 'ン'];
+      for (let i = 0; i < count; i++) {
+        if (menacingTexts.length > 36) menacingTexts.shift();
+        menacingTexts.push({
+          char: pickRandom(glyphs),
+          x: x + randRange(-55, 55),
+          y: y + randRange(-45, 45),
+          vx: randRange(-0.4, 0.4),
+          vy: -randRange(0.5, 1.3),
+          size: Math.round(randRange(22, 38)),
+          angle: randRange(-0.35, 0.35),
+          life: 65,
+          maxLife: 65
+        });
+      }
+    }
+
+    // 召喚動漫回憶殺櫻花花瓣
+    function spawnSakura(count = 24) {
+      if (!dramaEnabled) return;
+      for (let i = 0; i < count; i++) {
+        if (sakuraPetals.length > 60) sakuraPetals.shift();
+        sakuraPetals.push({
+          x: randRange(-40, TABLE_W + 40),
+          y: randRange(-140, -10),
+          vx: randRange(-1.8, -0.4),
+          vy: randRange(1.2, 2.8),
+          rot: randRange(0, Math.PI * 2),
+          vrot: randRange(-0.08, 0.08),
+          size: randRange(6, 11),
+          life: 170
+        });
+      }
+    }
+
+    // 觸發經典 JOJO「To Be Continued ➔」復古定格畫面
+    function triggerToBeContinued(duration = 64) {
+      if (!dramaEnabled) return;
+      audio.playToBeContinued();
+      drama.tbcTimer = Math.max(drama.tbcTimer, duration);
+      drama.hitStop = Math.max(drama.hitStop, 34);
+    }
+
+    // 召喚八點檔天打雷劈閃電
+    function spawnLightning(tx, ty) {
+      if (!dramaEnabled) return;
+      const segments = [];
+      let cx = tx + randRange(-70, 70);
+      let cy = 0;
+      const steps = 9;
+      for (let i = 1; i <= steps; i++) {
+        const progress = i / steps;
+        const nx = i === steps ? tx : tx + (cx - tx) * (1 - progress) + randRange(-38, 38);
+        const ny = ty * progress;
+        segments.push({ x1: cx, y1: cy, x2: nx, y2: ny });
+        cx = nx;
+        cy = ny;
+      }
+      lightnings.push({ segments, tx, ty, life: 24, maxLife: 24 });
+      audio.playThunder();
+      drama.flashAlpha = Math.max(drama.flashAlpha, 0.72);
+      drama.flashColor = '#e0e7ff';
+      drama.camShake = Math.max(drama.camShake, 12);
+      spawnParticles(tx, ty, 18, '#a5f3fc', 6);
+    }
+
+    // 召喚漫畫擬聲詞爆炸貼紙 (POW! / 啪！ / 物理已死)
+    function spawnComicStamp(x, y, customText = null) {
+      if (!dramaEnabled) return;
+      const texts = ['啪！！', '咚！', '母湯！', '痛爆！', '物理已死', 'BOOM!', '哎唷喂', 'KO！'];
+      const bgColors = ['#fde047', '#f472b6', '#38bdf8', '#fb923c', '#a3e635'];
+      comicStamps.push({
+        x: Math.max(70, Math.min(TABLE_W - 70, x)),
+        y: Math.max(60, Math.min(TABLE_H - 60, y)),
+        text: customText || pickRandom(texts),
+        bg: pickRandom(bgColors),
+        angle: randRange(-0.28, 0.28),
+        life: 36,
+        maxLife: 36
+      });
+    }
+
+    // 召喚幽浮外星光束綁架
+    function spawnUFO(targetX, targetY) {
+      if (!dramaEnabled) return;
+      if (ufos.length >= 2) ufos.shift();
+      audio.playUfo();
+      ufos.push({
+        x: targetX < TABLE_W / 2 ? -60 : TABLE_W + 60,
+        y: 68,
+        targetX: Math.max(90, Math.min(TABLE_W - 90, targetX)),
+        beamBottomY: Math.max(180, Math.min(TABLE_H - 60, targetY)),
+        victim: pickRandom(['🐄', '🐔', '🧋', '🎱', '🐸', '🍌']),
+        victimOffset: 0,
+        phase: 'arrive', // arrive -> abduct -> leave
+        timer: 0
+      });
+    }
+
+    // 召喚無厘頭迷因雨（珍奶、雞排、便便、鈔票滿天飛）
+    function spawnMemeRain(count = 16) {
+      if (!dramaEnabled) return;
+      const memes = ['🧋', '🍗', '💩', '💸', '🤡', '🐸', '🦆', '🍌', '👻', '🕶️'];
+      for (let i = 0; i < count; i++) {
+        if (memeRain.length > 48) memeRain.shift();
+        memeRain.push({
+          emoji: pickRandom(memes),
+          x: randRange(40, TABLE_W - 40),
+          y: randRange(-180, -20),
+          vx: randRange(-1.8, 1.8),
+          vy: randRange(2.5, 5.5),
+          rot: randRange(0, Math.PI * 2),
+          vrot: randRange(-0.14, 0.14),
+          size: Math.round(randRange(26, 44)),
+          bounced: false,
+          life: 160
+        });
+      }
+    }
+
+    // 觸發復古電視訊號故障 (PLEASE STAND BY)
+    function triggerGlitch(duration = 26) {
+      if (!dramaEnabled) return;
+      drama.glitchTimer = Math.max(drama.glitchTimer, duration);
+    }
+
+    // 發射直播觀眾席爆笑彈幕
+    function spawnDanmaku(pool, count = 4) {
+      if (!dramaEnabled) return;
+      const colors = ['#ffffff', '#fde047', '#67e8f9', '#f472b6', '#86efac', '#fdba74'];
+      for (let i = 0; i < count; i++) {
+        if (danmakus.length > 26) danmakus.shift();
+        danmakus.push({
+          text: pickRandom(pool),
+          x: TABLE_W + randRange(10, 260) + i * 75,
+          y: randRange(66, TABLE_H - 90),
+          vx: -randRange(3.2, 5.8),
+          color: pickRandom(colors),
+          size: Math.round(randRange(18, 26))
+        });
+      }
+    }
+
+    // 日漫必殺奧義切入條 (Anime Cut-In)
+    function triggerCutIn(emoji, title, color = '#f472b6') {
+      if (!dramaEnabled) return;
+      drama.cutInEmoji = emoji;
+      drama.cutInTitle = title;
+      drama.cutInColor = color;
+      drama.cutInMax = 48;
+      drama.cutInTimer = 48;
+    }
+
+    // 綜藝緊急快報跑馬燈
+    function triggerTicker(text) {
+      if (!dramaEnabled) return;
+      drama.tickerText = `📺 【撞球館緊急快報】 ${text}   ★   收視率突破 999%！`;
+      drama.tickerX = TABLE_W + 20;
+      drama.tickerTimer = 260;
+    }
+
+    // 進洞球球「靈魂升天」小天使
+    function spawnSoul(x, y, color, text = '功德圓滿～') {
+      if (!dramaEnabled) return;
+      souls.push({
+        x,
+        y,
+        color,
+        text,
+        life: 85,
+        maxLife: 85,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    // 慶祝煙火施放
+    function spawnFirework(x, y) {
+      if (!dramaEnabled) return;
+      const palette = ['#fde047', '#f472b6', '#38bdf8', '#4ade80', '#fb923c', '#c084fc'];
+      const color = pickRandom(palette);
+      const sparks = [];
+      const count = 26;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + randRange(-0.08, 0.08);
+        const spd = randRange(2.4, 6.2);
+        sparks.push({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd,
+          size: randRange(2.5, 4.8)
+        });
+      }
+      fireworks.push({ sparks, color, life: 48, maxLife: 48 });
+    }
+
+    // 巨星狗仔閃光燈
+    function spawnPaparazzi(count = 7) {
+      if (!dramaEnabled) return;
+      for (let i = 0; i < count; i++) {
+        paparazzi.push({
+          x: randRange(50, TABLE_W - 50),
+          y: randRange(50, TABLE_H - 50),
+          radius: randRange(28, 56),
+          delay: Math.floor(randRange(0, 26)),
+          life: 16,
+          maxLife: 16
+        });
+      }
+    }
+
+    // 產生特效粒子
+    function spawnParticles(x, y, count, color, speed = 4, type = 'circle') {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const spd = Math.random() * speed + 1;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * spd,
+          vy: Math.sin(angle) * spd,
+          size: randRange(3, 8),
+          color,
+          type,
+          life: randRange(20, 45),
+          maxLife: 45
+        });
+      }
+    }
+
+    // 產生香蕉皮陷阱
+    function spawnBanana(manual = false) {
+      if (bananas.length >= 4) {
+        if (manual) setCommentary('桌上香蕉皮太多啦！環保局要來開罰單了！', '👮');
+        return;
+      }
+      // 尋找不會跟球重疊的隨機位置
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const bx = randRange(CUSHION + 80, TABLE_W - CUSHION - 80);
+        const by = randRange(CUSHION + 60, TABLE_H - CUSHION - 60);
+        const tooClose = balls.some(b => !b.potted && Math.hypot(b.x - bx, b.y - by) < 55);
+        if (!tooClose) {
+          bananas.push({ x: bx, y: by, radius: 20, wobble: Math.random() * Math.PI * 2 });
+          spawnParticles(bx, by, 10, '#facc15', 3);
+          if (manual) {
+            audio.playPowerup();
+            setCommentary('偷偷在桌上放了一塊香蕉皮，看誰會成為幸運兒！', '🍌');
+          }
+          return;
+        }
+      }
+    }
+
+    // 召喚或重新配置成對任意門 (藍門 ↔ 橘門)
+    function spawnPortals() {
+      portals = [];
+      const colors = ['#38bdf8', '#fb923c'];
+      for (let pIdx = 0; pIdx < 2; pIdx++) {
+        for (let attempt = 0; attempt < 30; attempt++) {
+          const px = randRange(CUSHION + 100, TABLE_W - CUSHION - 100);
+          const py = randRange(CUSHION + 75, TABLE_H - CUSHION - 75);
+          const nearBall = balls.some(b => !b.potted && Math.hypot(b.x - px, b.y - py) < 55);
+          const nearOther = portals.some(p => Math.hypot(p.x - px, p.y - py) < 220);
+          if (!nearBall && !nearOther) {
+            portals.push({ x: px, y: py, radius: 24, color: colors[pIdx] });
+            spawnParticles(px, py, 16, colors[pIdx], 4);
+            break;
+          }
+        }
+      }
+      audio.playPortal();
+      setCommentary('任意門開啟！球球滾進藍門就會從橘門噴出來，反之亦然！', '🌀');
+    }
+
+    // 清除目前的奇葩事件並恢復物理狀態
+    function clearChaosEvent() {
+      if (!activeEvent) return;
+      if (activeEvent.id === 'tiny') {
+        // 恢復彩球正常大小
+        for (const b of balls) {
+          if (!b.isCue && !b.isClone) b.radius = BALL_RADIUS;
+        }
+      }
+      if (activeEvent.id === 'tornado') {
+        tornado = null;
+      }
+      activeEvent = null;
+      eventTurnsLeft = 0;
+      audio.setEventMode(null);
+      updateHUD();
+    }
+
+    // 觸發一個隨機奇葩天災事件
+    function triggerChaosEvent(manual = false) {
+      const prevId = activeEvent ? activeEvent.id : null;
+      clearChaosEvent();
+
+      const candidates = CHAOS_EVENTS.filter(ev => ev.id !== prevId);
+      const chosen = pickRandom(candidates);
+      activeEvent = chosen;
+      eventTurnsLeft = 2;
+
+      if (chosen.id === 'tiny') {
+        for (const b of balls) {
+          if (!b.isCue && !b.isClone && !b.potted) {
+            b.radius = 11.5;
+            spawnParticles(b.x, b.y, 8, '#fde047', 3);
+          }
+        }
+      } else if (chosen.id === 'tornado') {
+        tornado = {
+          x: TABLE_W / 2,
+          y: TABLE_H / 2,
+          vx: randRange(-1.8, 1.8) || 1.4,
+          vy: randRange(-1.5, 1.5) || -1.2,
+          radius: 42
+        };
+      }
+
+      audio.setEventMode(chosen.id);
+      audio.playPowerup();
+      setCommentary(`【奇葩事件】${chosen.name}！${chosen.desc}`, manual ? '🎲' : '⚡');
+      triggerTicker(`${chosen.name}爆發！${chosen.desc}`);
+      spawnDanmaku(DANMAKU_CHAOS, 4);
+      updateHUD();
+    }
+
+    // 炸彈白球引爆衝擊波
+    function explodeBomb(ex, ey) {
+      isBombActive = false;
+      audio.playExplosion();
+
+      // 桌面震動
+      tableWrapper.classList.remove('shake-table');
+      void tableWrapper.offsetWidth;
+      tableWrapper.classList.add('shake-table');
+
+      // 視覺衝擊波與火焰粒子
+      shockwaves.push({ x: ex, y: ey, radius: 15, maxRadius: 230, alpha: 1 });
+      spawnParticles(ex, ey, 32, '#f97316', 8);
+      spawnParticles(ex, ey, 22, '#fde047', 6);
+      spawnSpeech(ex, ey, '💥 轟隆隆！！', '#ffffff', '#dc2626', 80);
+      setCommentary('炸彈白球引爆啦！這已經不是撞球，是拆遷工程了吧！', '💣');
+      triggerDrama({
+        slowMo: 42,
+        slowMoFactor: 0.25,
+        hitStop: 7,
+        zoom: 1.18,
+        letterbox: true,
+        speedLines: 45,
+        speedLinesColor: '#fb923c',
+        flash: 0.75,
+        flashColor: '#fef08a',
+        shake: 16,
+        banner: '💥 世紀大爆破！！',
+        sub: '物理引擎正在冒煙中...',
+        bannerColor: '#fb923c',
+        focusX: ex,
+        focusY: ey
+      });
+      triggerTicker('撞球館驚傳不明爆裂物引爆，現場球球集體升空！');
+      spawnDanmaku(DANMAKU_CHAOS, 6);
+      spawnFirework(ex, ey);
+      spawnPaparazzi(6);
+      spawnLightning(ex, ey);
+      spawnComicStamp(ex, ey, '物理已死！');
+      triggerGlitch(22);
+
+      // 震飛周圍所有球
+      for (const b of balls) {
+        if (b.potted) continue;
+        const dx = b.x - ex;
+        const dy = b.y - ey;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 250 && dist > 0.1) {
+          const force = (1 - dist / 250) * 19 + 4;
+          b.vx += (dx / dist) * force;
+          b.vy += (dy / dist) * force;
+          b.mood = 'pain';
+          b.moodTimer = 85;
+        }
+      }
+      updateHUD();
+    }
+
+    // 召喚搗蛋橘貓爪拍飛一顆隨機彩球
+    function summonCatPaw() {
+      const targets = balls.filter(b => !b.isCue && !b.isClone && !b.potted);
+      if (targets.length === 0) return;
+
+      const target = pickRandom(targets);
+      const fromTop = target.y < TABLE_H / 2;
+      catUses--;
+      audio.playMeow();
+      setCommentary(pickRandom(CAT_QUOTES), '🐱');
+      triggerCutIn('🐱', '必殺・橘貓如來神掌！', '#fb923c');
+      triggerTicker('緊急插播！巨大橘貓闖入比賽現場，裁判束手無策！');
+      spawnDanmaku(DANMAKU_CHAOS, 5);
+
+      catPaw = {
+        target,
+        fromTop,
+        x: target.x,
+        startY: fromTop ? -140 : TABLE_H + 140,
+        y: fromTop ? -140 : TABLE_H + 140,
+        targetY: target.y,
+        phase: 'extend', // extend -> swat -> retract
+        timer: 0,
+        swatted: false
+      };
+      updateHUD();
+    }
+
+    // --- 5. 初始化球桌與表情球 ---
+    function initGame() {
+      balls = [];
+      bananas = [];
+      portals = [];
+      particles = [];
+      floatingTexts = [];
+      shockwaves = [];
+      danmakus = [];
+      souls = [];
+      fireworks = [];
+      paparazzi = [];
+      lightnings = [];
+      comicStamps = [];
+      ufos = [];
+      memeRain = [];
+      animeCrows = [];
+      menacingTexts = [];
+      sakuraPetals = [];
+      catPaw = null;
+      tornado = null;
+      score = 0;
+      shots = 0;
+      giantUses = 2;
+      shakeUses = 2;
+      vacuumUses = 2;
+      catUses = 2;
+      bombUses = 2;
+      cloneUses = 2;
+      isGiantActive = false;
+      isVacuumActive = false;
+      isBombActive = false;
+      isCloneActive = false;
+      isSuperSaiyan = false;
+      activeEvent = null;
+      eventTurnsLeft = 0;
+      audio.setEventMode(null);
+      isMoving = false;
+      isDragging = false;
+      gameWon = false;
+      resetDrama();
+      winModal.classList.add('hidden');
+
+      // 取得目前選擇的開球陣型座標
+      const formation = RACK_FORMATIONS[currentRackIndex];
+      const layout = formation.getPositions();
+
+      // 1. 建立白球 (主角)
+      balls.push({
+        id: 0,
+        isCue: true,
+        x: layout.cue.x,
+        y: layout.cue.y,
+        vx: 0,
+        vy: 0,
+        radius: BALL_RADIUS,
+        mass: 1,
+        color: '#f8fafc',
+        stripe: false,
+        potted: false,
+        mood: 'cool',     // cool, scared, dizzy, pain, happy
+        moodTimer: 0,
+        portalCooldown: 0,
+        nearPocketCooldown: 0,
+        spinAngle: 0
+      });
+
+      // 2. 建立 9 顆搞笑彩色球 (依照選定的陣型排列)
+      const palette = [
+        { num: 1, color: '#facc15', name: '小黃' }, // 黃
+        { num: 2, color: '#3b82f6', name: '憂鬱藍' }, // 藍
+        { num: 3, color: '#ef4444', name: '暴怒紅' }, // 紅
+        { num: 4, color: '#a855f7', name: '神祕紫' }, // 紫
+        { num: 5, color: '#f97316', name: '橘子哥' }, // 橘
+        { num: 6, color: '#22c55e', name: '菜鳥綠' }, // 綠
+        { num: 7, color: '#ec4899', name: '粉紅妹' }, // 粉
+        { num: 8, color: '#1e293b', name: '墨鏡老大' }, // 黑8
+        { num: 9, color: '#06b6d4', name: '電眼青' }  // 青
+      ];
+
+      // 調整順序讓 8號老大在 index 4 的核心位置
+      const orderedPalette = [
+        palette[0], palette[1], palette[2],
+        palette[3], palette[7], palette[4],
+        palette[5], palette[6], palette[8]
+      ];
+
+      orderedPalette.forEach((info, idx) => {
+        const pos = layout.balls[idx];
+        balls.push({
+          id: info.num,
+          isCue: false,
+          isBoss: info.num === 8,
+          x: pos.x,
+          y: pos.y,
+          vx: 0,
+          vy: 0,
+          radius: BALL_RADIUS,
+          mass: 1,
+          color: info.color,
+          potted: false,
+          mood: info.num === 8 ? 'boss' : 'normal',
+          moodTimer: 0,
+          portalCooldown: 0,
+          nearPocketCooldown: 0,
+          spinAngle: 0
+        });
+      });
+
+      // 開局先送一塊香蕉皮增加趣味
+      spawnBanana(false);
+
+      // 讓黑 8 老大配合陣型喊一句開場白
+      const bossBall = balls.find(b => b.isBoss);
+      if (bossBall && formation.bubble) {
+        spawnSpeech(bossBall.x, bossBall.y, formation.bubble, '#1a1423', '#fde047', 75);
+      }
+
+      setCommentary(formation.commentary, formation.emoji);
+      updateHUD();
+    }
+
+    // 重置白球 (洗袋後復活)
+    function respawnCueBall() {
+      const cue = balls[0];
+      cue.potted = false;
+      cue.vx = 0;
+      cue.vy = 0;
+      cue.radius = BALL_RADIUS;
+      cue.mass = 1;
+      isGiantActive = false;
+
+      // 找個不會重疊的發球點
+      let rx = TABLE_W * 0.25;
+      let ry = TABLE_H / 2;
+      for (let offset = 0; offset < 160; offset += 25) {
+        const tryY = TABLE_H / 2 + (offset % 2 === 0 ? offset : -offset);
+        const blocked = balls.some(b => !b.isCue && !b.potted && Math.hypot(b.x - rx, b.y - tryY) < BALL_RADIUS * 2.4);
+        if (!blocked) {
+          ry = tryY;
+          break;
+        }
+      }
+      cue.x = rx;
+      cue.y = ry;
+      cue.mood = 'dizzy';
+      cue.moodTimer = 90;
+      spawnSpeech(cue.x, cue.y, '我又復活啦！', '#1a1423', '#fef08a', 70);
+    }
+
+    // --- 6. 物理模擬核心 ---
+    function updatePhysics() {
+      let anyMoving = false;
+      const isIce = activeEvent && activeEvent.id === 'ice';
+      const isBounce = activeEvent && activeEvent.id === 'bounce';
+      const isWind = activeEvent && activeEvent.id === 'wind';
+      const isChicken = activeEvent && activeEvent.id === 'chicken';
+      const isMagnet = activeEvent && activeEvent.id === 'magnet';
+      const isRunaway = activeEvent && activeEvent.id === 'runaway';
+      const isTornado = activeEvent && activeEvent.id === 'tornado' && tornado;
+
+      // 更新搗蛋橘貓爪動畫
+      if (catPaw) {
+        if (catPaw.phase === 'extend') {
+          catPaw.y += (catPaw.targetY - catPaw.y) * 0.22;
+          if (Math.abs(catPaw.y - catPaw.targetY) < 8) {
+            catPaw.phase = 'swat';
+            catPaw.timer = 14;
+            if (!catPaw.swatted && !catPaw.target.potted) {
+              catPaw.swatted = true;
+              const angle = Math.random() * Math.PI * 2;
+              const spd = randRange(13, 21);
+              catPaw.target.vx += Math.cos(angle) * spd;
+              catPaw.target.vy += Math.sin(angle) * spd;
+              catPaw.target.mood = 'pain';
+              catPaw.target.moodTimer = 85;
+              isMoving = true;
+              audio.playHit(0.95);
+              spawnParticles(catPaw.target.x, catPaw.target.y, 18, '#fb923c', 5);
+              spawnSpeech(catPaw.target.x, catPaw.target.y, '喵掌暴擊！！', '#ffffff', '#ea580c', 70);
+              triggerDrama({
+                slowMo: 24,
+                hitStop: 5,
+                zoom: 1.15,
+                speedLines: 32,
+                speedLinesColor: '#fb923c',
+                flash: 0.45,
+                shake: 11,
+                banner: '🐱 喵星人降臨！',
+                sub: '朕不給的，你不能進！',
+                bannerColor: '#fdba74',
+                focusX: catPaw.target.x,
+                focusY: catPaw.target.y
+              });
+            }
+          }
+        } else if (catPaw.phase === 'swat') {
+          catPaw.timer--;
+          if (catPaw.timer <= 0) catPaw.phase = 'retract';
+        } else if (catPaw.phase === 'retract') {
+          catPaw.y += (catPaw.startY - catPaw.y) * 0.16;
+          if (Math.abs(catPaw.y - catPaw.startY) < 12) {
+            catPaw = null;
+            updateHUD();
+          }
+        }
+      }
+
+      // 更新迷你龍捲風移動
+      if (isTornado) {
+        tornado.x += tornado.vx;
+        tornado.y += tornado.vy;
+        if (tornado.x < CUSHION + 70 || tornado.x > TABLE_W - CUSHION - 70) tornado.vx *= -1;
+        if (tornado.y < CUSHION + 70 || tornado.y > TABLE_H - CUSHION - 70) tornado.vy *= -1;
+      }
+
+      // 奇葩事件「球球塊陶啊」：瞄準時被指到的彩球會往旁邊逃跑
+      if (isRunaway && isDragging && !isMoving && !balls[0].potted) {
+        const cue = balls[0];
+        const adx = dragStart.x - dragCurrent.x;
+        const ady = dragStart.y - dragCurrent.y;
+        const pull = Math.hypot(adx, ady);
+        if (pull > 14) {
+          const aimAngle = Math.atan2(ady, adx);
+          for (const b of balls) {
+            if (b.isCue || b.isClone || b.potted) continue;
+            const bAngle = Math.atan2(b.y - cue.y, b.x - cue.x);
+            const diff = Math.atan2(Math.sin(bAngle - aimAngle), Math.cos(bAngle - aimAngle));
+            if (Math.abs(diff) < 0.26) {
+              const side = diff >= 0 ? 1 : -1;
+              const perpAngle = aimAngle + side * (Math.PI / 2);
+              b.x = Math.max(CUSHION + b.radius, Math.min(TABLE_W - CUSHION - b.radius, b.x + Math.cos(perpAngle) * 1.45));
+              b.y = Math.max(CUSHION + b.radius, Math.min(TABLE_H - CUSHION - b.radius, b.y + Math.sin(perpAngle) * 1.45));
+              b.mood = 'scared';
+              b.moodTimer = 25;
+              if (Math.random() < 0.015) {
+                audio.playRunawayStep();
+                spawnSpeech(b.x, b.y, pickRandom(RUNAWAY_QUOTES), '#1a1423', '#fef08a', 45);
+              }
+            }
+          }
+        }
+      }
+
+      const currentFriction = isIce ? 0.995 : FRICTION;
+      const wallRestitution = isBounce ? 1.07 : 0.84;
+
+      // 執行多個子步數，確保高速碰撞精準不穿透
+      for (let step = 0; step < PHYSICS_STEPS; step++) {
+        // 移動與牆壁反彈
+        for (let i = 0; i < balls.length; i++) {
+          const b = balls[i];
+          if (b.potted) continue;
+
+          // 妖風事件：對移動中的球施加微幅側向風力
+          const curSpeed = Math.hypot(b.vx, b.vy);
+          if (isWind && curSpeed > STOP_SPEED) {
+            b.vx += 0.045 / PHYSICS_STEPS;
+            b.vy += Math.sin(Date.now() * 0.004 + b.id) * 0.035 / PHYSICS_STEPS;
+          }
+
+          // 迷你龍捲風事件：捲入並甩飛靠近的球
+          if (isTornado && isMoving) {
+            const tdx = tornado.x - b.x;
+            const tdy = tornado.y - b.y;
+            const tdist = Math.hypot(tdx, tdy);
+            if (tdist < 145 && tdist > 2) {
+              const pull = (1 - tdist / 145) * 0.55 / PHYSICS_STEPS;
+              // 向心吸力 + 切線旋轉力
+              b.vx += ((tdx / tdist) * pull - (tdy / tdist) * pull * 1.25);
+              b.vy += ((tdy / tdist) * pull + (tdx / tdist) * pull * 1.25);
+              b.mood = 'dizzy';
+              b.moodTimer = 40;
+            }
+          }
+
+          // 吸塵器球袋：強力把靠近洞口的彩球吸進去
+          if (isVacuumActive && !b.isCue && isMoving) {
+            for (const p of POCKETS) {
+              const pdx = p.x - b.x;
+              const pdy = p.y - b.y;
+              const pdist = Math.hypot(pdx, pdy);
+              if (pdist < 130 && pdist > 1) {
+                const pull = (1 - pdist / 130) * 0.95 / PHYSICS_STEPS;
+                b.vx += (pdx / pdist) * pull;
+                b.vy += (pdy / pdist) * pull;
+              }
+            }
+          }
+
+          b.x += b.vx / PHYSICS_STEPS;
+          b.y += b.vy / PHYSICS_STEPS;
+
+          const speed = Math.hypot(b.vx, b.vy);
+          // 防止彈力桌事件無限加速
+          const maxCap = MAX_POWER * 1.15;
+          if (speed > maxCap) {
+            b.vx = (b.vx / speed) * maxCap;
+            b.vy = (b.vy / speed) * maxCap;
+          }
+
+          b.spinAngle += speed * 0.015;
+
+          // 檢查任意門傳送
+          if (portals.length === 2 && b.portalCooldown <= 0 && speed > 0.6) {
+            for (let pIdx = 0; pIdx < 2; pIdx++) {
+              const pIn = portals[pIdx];
+              const pOut = portals[1 - pIdx];
+              if (Math.hypot(b.x - pIn.x, b.y - pIn.y) < pIn.radius + b.radius * 0.35) {
+                b.x = pOut.x;
+                b.y = pOut.y;
+                // 稍微偏轉角度並小幅加速，增添驚喜
+                const newAngle = Math.atan2(b.vy, b.vx) + randRange(-0.35, 0.35);
+                const newSpd = Math.min(maxCap, speed * 1.15 + 2.5);
+                b.vx = Math.cos(newAngle) * newSpd;
+                b.vy = Math.sin(newAngle) * newSpd;
+                b.portalCooldown = 32;
+                b.mood = 'dizzy';
+                b.moodTimer = 65;
+
+                audio.playPortal();
+                spawnParticles(pIn.x, pIn.y, 12, pIn.color, 4);
+                spawnParticles(pOut.x, pOut.y, 14, pOut.color, 5);
+                spawnSpeech(pOut.x, pOut.y, pickRandom(PORTAL_QUOTES), '#ffffff', '#0284c7', 60);
+                score += 20;
+                updateHUD();
+                break;
+              }
+            }
+          }
+
+          // 檢查是否進袋
+          let fellInPocket = false;
+          for (const p of POCKETS) {
+            const distToPocket = Math.hypot(b.x - p.x, b.y - p.y);
+            if (distToPocket < POCKET_RADIUS) {
+              fellInPocket = true;
+              handleBallPotted(b, p);
+              break;
+            }
+            // 八點檔戲劇效果：彩球在洞口極近處擦肩而過（速度慢下來快停在門口）
+            if (!b.isCue && !b.isClone && b.nearPocketCooldown <= 0 && distToPocket < POCKET_RADIUS + 16 && speed > 0.4 && speed < 3.2) {
+              const awayDot = (b.x - p.x) * b.vx + (b.y - p.y) * b.vy;
+              if (awayDot > 0) {
+                b.nearPocketCooldown = 140;
+                b.mood = 'scared';
+                b.moodTimer = 70;
+                spawnSpeech(b.x, b.y, pickRandom(['差一公分啊！！', '門神擋住了！', '好險沒掉下去！']), '#ffffff', '#7c3aed', 70);
+                setCommentary('天啊！！那顆球竟然在洞口繞了一圈又跑出來了！這就是命運嗎？！', '😱');
+              }
+            }
+          }
+          if (fellInPocket) continue;
+
+          // 桌邊反彈
+          const minX = CUSHION + b.radius;
+          const maxX = TABLE_W - CUSHION - b.radius;
+          const minY = CUSHION + b.radius;
+          const maxY = TABLE_H - CUSHION - b.radius;
+
+          let hitWall = false;
+          if (b.x < minX) { b.x = minX; b.vx = Math.abs(b.vx) * wallRestitution; hitWall = true; }
+          if (b.x > maxX) { b.x = maxX; b.vx = -Math.abs(b.vx) * wallRestitution; hitWall = true; }
+          if (b.y < minY) { b.y = minY; b.vy = Math.abs(b.vy) * wallRestitution; hitWall = true; }
+          if (b.y > maxY) { b.y = maxY; b.vy = -Math.abs(b.vy) * wallRestitution; hitWall = true; }
+
+          if (hitWall && speed > 2.5) {
+            if (isChicken) {
+              audio.playChicken();
+            } else {
+              audio.playHit(speed / 25);
+            }
+            spawnParticles(b.x, b.y, 4, isBounce ? '#f472b6' : '#ffffff', 2.5);
+            if (speed > 8 && Math.random() < 0.35) {
+              b.mood = 'dizzy';
+              b.moodTimer = 50;
+              spawnSpeech(b.x, b.y, isChicken ? pickRandom(CHICKEN_QUOTES) : '撞到頭了！', '#fff', '#ef4444', 45);
+            }
+          }
+        }
+
+        // 球與球彈性碰撞（與球球相愛磁力）
+        for (let i = 0; i < balls.length; i++) {
+          const b1 = balls[i];
+          if (b1.potted) continue;
+          for (let j = i + 1; j < balls.length; j++) {
+            const b2 = balls[j];
+            if (b2.potted) continue;
+
+            const dx = b2.x - b1.x;
+            const dy = b2.y - b1.y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = b1.radius + b2.radius;
+
+            // 球球相愛磁力：僅在其中一顆球移動時互相吸引，避免永遠停不下來
+            if (isMagnet && !b1.isCue && !b2.isCue && dist > minDist && dist < 170) {
+              const spd1 = Math.hypot(b1.vx, b1.vy);
+              const spd2 = Math.hypot(b2.vx, b2.vy);
+              if (spd1 > STOP_SPEED || spd2 > STOP_SPEED) {
+                const pull = 0.08 / PHYSICS_STEPS;
+                const nx = dx / dist;
+                const ny = dy / dist;
+                b1.vx += nx * pull;
+                b1.vy += ny * pull;
+                b2.vx -= nx * pull;
+                b2.vy -= ny * pull;
+              }
+            }
+
+            if (dist < minDist && dist > 0.0001) {
+              // 位置分離（防止黏在一起）
+              const nx = dx / dist;
+              const ny = dy / dist;
+              const overlap = minDist - dist;
+              const totalMass = b1.mass + b2.mass;
+              b1.x -= nx * overlap * (b2.mass / totalMass);
+              b1.y -= ny * overlap * (b2.mass / totalMass);
+              b2.x += nx * overlap * (b1.mass / totalMass);
+              b2.y += ny * overlap * (b1.mass / totalMass);
+
+              // 相對速度與衝量計算
+              const rvx = b2.vx - b1.vx;
+              const rvy = b2.vy - b1.vy;
+              const velAlongNormal = rvx * nx + rvy * ny;
+
+              if (velAlongNormal < 0) {
+                const e = 0.92; // 彈性係數
+                const impulse = (-(1 + e) * velAlongNormal) / (1 / b1.mass + 1 / b2.mass);
+                const ix = impulse * nx;
+                const iy = impulse * ny;
+
+                b1.vx -= ix / b1.mass;
+                b1.vy -= iy / b1.mass;
+                b2.vx += ix / b2.mass;
+                b2.vy += iy / b2.mass;
+
+                const impact = Math.abs(velAlongNormal);
+                if (impact > 1.2) {
+                  // 炸彈白球碰撞第一顆球時引爆
+                  if (isBombActive && (b1.isCue || b2.isCue)) {
+                    const bombBall = b1.isCue ? b1 : b2;
+                    explodeBomb(bombBall.x, bombBall.y);
+                  }
+
+                  if (isChicken) {
+                    audio.playChicken();
+                  } else if (isBounce) {
+                    audio.playMusicalHit();
+                  } else {
+                    audio.playHit(impact / 20);
+                  }
+                  const midX = (b1.x + b2.x) / 2;
+                  const midY = (b1.y + b2.y) / 2;
+                  spawnParticles(midX, midY, Math.min(12, Math.floor(impact * 1.2)), '#fde047', 4);
+                  if (impact > 6.5 && Math.random() < 0.65) {
+                    spawnComicStamp(midX, midY);
+                  }
+                  if (impact > 14 && (b1.isBoss || b2.isBoss) && Math.random() < 0.45) {
+                    triggerToBeContinued(58);
+                    spawnMenacing(midX, midY, 6);
+                  }
+                  if (impact > 4.5) {
+                    b1.mood = 'pain';
+                    b1.moodTimer = 55;
+                    b2.mood = 'pain';
+                    b2.moodTimer = 55;
+                    if (impact > 15) {
+                      triggerDrama({
+                        slowMo: 24,
+                        hitStop: 4,
+                        zoom: 1.12,
+                        speedLines: 25,
+                        speedLinesColor: '#fde047',
+                        flash: 0.3,
+                        shake: 8,
+                        focusX: midX,
+                        focusY: midY
+                      });
+                    }
+                    if (Math.random() < 0.6) {
+                      const quote = isChicken ? pickRandom(CHICKEN_QUOTES) : pickRandom(HIT_QUOTES);
+                      spawnSpeech(b2.x, b2.y, quote, '#1a1423', '#fef08a', 55);
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // 香蕉皮陷阱碰撞偵測
+        for (let k = bananas.length - 1; k >= 0; k--) {
+          const ban = bananas[k];
+          for (const b of balls) {
+            if (b.potted) continue;
+            const spd = Math.hypot(b.vx, b.vy);
+            if (spd > 1.5 && Math.hypot(b.x - ban.x, b.y - ban.y) < b.radius + ban.radius * 0.7) {
+              // 滑倒啦！隨機大偏轉 + 加速噴飛
+              const randomAngle = Math.atan2(b.vy, b.vx) + (Math.random() > 0.5 ? 1 : -1) * randRange(0.9, 1.8);
+              const boostSpd = Math.min(MAX_POWER * 1.15, spd * 1.5 + 7);
+              b.vx = Math.cos(randomAngle) * boostSpd;
+              b.vy = Math.sin(randomAngle) * boostSpd;
+              b.mood = 'dizzy';
+              b.moodTimer = 90;
+
+              audio.playBananaSlip();
+              spawnParticles(ban.x, ban.y, 18, '#facc15', 6);
+              spawnComicStamp(ban.x, ban.y, '滑倒啦！');
+              spawnMemeRain(8);
+              spawnSpeech(b.x, b.y, '滑倒啦！WEEE!!', '#1a1423', '#facc15', 75);
+              setCommentary(pickRandom(BANANA_QUOTES), '🍌');
+              score += 30; // 搞笑加分
+              updateHUD();
+
+              bananas.splice(k, 1);
+              break;
+            }
+          }
+        }
+      }
+
+      // 套用摩擦力與判斷是否靜止
+      for (const b of balls) {
+        if (b.potted) continue;
+
+        if (b.portalCooldown > 0) b.portalCooldown--;
+        if (b.nearPocketCooldown > 0) b.nearPocketCooldown--;
+
+        b.vx *= currentFriction;
+        b.vy *= currentFriction;
+
+        const speed = Math.hypot(b.vx, b.vy);
+        // 高速移動時記錄彩虹超音速尾跡
+        if (!b.trail) b.trail = [];
+        if (speed > 6.5) {
+          b.trail.push({ x: b.x, y: b.y });
+          if (b.trail.length > 14) b.trail.shift();
+        } else if (b.trail.length > 0) {
+          b.trail.shift();
+        }
+
+        if (speed < STOP_SPEED) {
+          b.vx = 0;
+          b.vy = 0;
+        } else {
+          anyMoving = true;
+        }
+
+        // 表情計時器倒數
+        if (b.moodTimer > 0) {
+          b.moodTimer--;
+          if (b.moodTimer <= 0) {
+            b.mood = b.isCue ? 'cool' : (b.isBoss ? 'boss' : 'normal');
+          }
+        }
+
+        // 黑 8 墨鏡老大偶爾散發 JOJO 霸氣「ゴゴゴ」
+        if (b.isBoss && dramaEnabled && Math.random() < 0.015) {
+          spawnMenacing(b.x, b.y, 1);
+        }
+      }
+
+      if (isMoving && !anyMoving) {
+        isMoving = false;
+        onTurnEnd();
+      }
+      updateHUD();
+    }
+
+    // 處理球進袋（計分、洗袋 WASTED、靈魂升天與黑 8 老大特寫）
+    function handleBallPotted(b, pocket) {
+      b.potted = true;
+      b.vx = 0;
+      b.vy = 0;
+
+      // 影分身白球進洞直接解術消失，不算洗袋
+      if (b.isClone) {
+        audio.playNinjaPoof();
+        spawnParticles(pocket.x, pocket.y, 14, '#67e8f9', 4);
+        spawnSpeech(pocket.x, pocket.y, '分身先閃啦！', '#1a1423', '#bae6fd', 55);
+        return;
+      }
+
+      if (b.isCue) {
+        // 白球洗袋！
+        shotScratched = true;
+        score = Math.max(0, score - 50);
+        audio.playPocket(true);
+        spawnParticles(pocket.x, pocket.y, 20, '#ef4444', 5);
+        spawnSoul(pocket.x, pocket.y, '#f8fafc', '先登出囉😇');
+        spawnLightning(pocket.x, pocket.y);
+        spawnDanmaku(DANMAKU_FAIL, 5);
+        triggerDrama({
+          slowMo: 35,
+          slowMoFactor: 0.3,
+          hitStop: 5,
+          zoom: 1.15,
+          letterbox: true,
+          wasted: 85,
+          shake: 10,
+          focusX: pocket.x,
+          focusY: pocket.y
+        });
+      } else {
+        // 彩球進袋！
+        shotPottedCount++;
+        const pts = b.isBoss ? 250 : 100;
+        score += pts;
+        audio.playPocket(false);
+        spawnParticles(pocket.x, pocket.y, 22, b.color, 5.5);
+        spawnSpeech(pocket.x, pocket.y, pickRandom(POCKET_QUOTES), '#1a1423', '#fde047', 65);
+        spawnSoul(pocket.x, pocket.y, b.color, b.isBoss ? '老大下班了🕶️' : pickRandom(['功德圓滿😇', '下班真爽', '我飛起來啦']));
+        spawnDanmaku(DANMAKU_HYPE, 3);
+
+        if (b.isBoss) {
+          spawnLightning(pocket.x, pocket.y);
+          spawnUFO(pocket.x, pocket.y);
+          spawnFirework(pocket.x, pocket.y);
+          spawnPaparazzi(6);
+          triggerTicker('頭條快訊！黑 8 墨鏡老大慘遭送進黑洞，全場轟動！');
+          triggerDrama({
+            slowMo: 42,
+            slowMoFactor: 0.25,
+            hitStop: 7,
+            zoom: 1.18,
+            letterbox: true,
+            speedLines: 40,
+            speedLinesColor: '#fde047',
+            flash: 0.55,
+            shake: 12,
+            banner: '🕶️ 黑8老大殞落！',
+            sub: '+250 分！墨鏡都摔碎了！',
+            bannerColor: '#fde047',
+            focusX: pocket.x,
+            focusY: pocket.y
+          });
+        } else {
+          // 檢查是否是最後一顆絕殺球
+          const leftCount = balls.filter(ball => !ball.isCue && !ball.isClone && !ball.potted).length;
+          if (leftCount === 0) {
+            triggerDrama({
+              slowMo: 45,
+              slowMoFactor: 0.25,
+              hitStop: 6,
+              zoom: 1.16,
+              letterbox: true,
+              speedLines: 45,
+              speedLinesColor: '#4ade80',
+              flash: 0.5,
+              banner: '🏆 絕殺清台！！',
+              sub: '全場起立鼓掌！',
+              bannerColor: '#4ade80',
+              focusX: pocket.x,
+              focusY: pocket.y
+            });
+          }
+        }
+      }
+      updateHUD();
+    }
+
+    // 每桿全部球靜止後的結算
+    function onTurnEnd() {
+      // 如果剛剛用了巨無霸白球，恢復正常大小
+      if (isGiantActive) {
+        const cue = balls[0];
+        cue.radius = BALL_RADIUS;
+        cue.mass = 1;
+        isGiantActive = false;
+      }
+
+      // 吸塵器球袋僅持續一桿
+      if (isVacuumActive) {
+        isVacuumActive = false;
+      }
+
+      // 炸彈白球若沒撞到球，回合結束也自動熄火
+      if (isBombActive) {
+        isBombActive = false;
+      }
+
+      // 清除影分身散彈白球
+      const hadClones = balls.some(b => b.isClone);
+      if (hadClones) {
+        audio.playNinjaPoof();
+        for (const b of balls) {
+          if (b.isClone && !b.potted) {
+            spawnParticles(b.x, b.y, 14, '#e0f2fe', 4);
+            spawnSpeech(b.x, b.y, '砰！解術！', '#1a1423', '#bae6fd', 45);
+          }
+        }
+        balls = balls.filter(b => !b.isClone);
+      }
+
+      // 奇葩事件回合數倒數
+      if (activeEvent) {
+        eventTurnsLeft--;
+        if (eventTurnsLeft <= 0) {
+          clearChaosEvent();
+        }
+      }
+
+      // 洗袋處理與回合球評
+      if (shotScratched) {
+        respawnCueBall();
+        audio.playSadTrombone();
+        setCommentary(pickRandom(SCRATCH_QUOTES), '😱');
+      } else if (shotPottedCount >= 2) {
+        score += 100;
+        audio.playComboFanfare(shotPottedCount);
+        setCommentary(pickRandom(COMBO_QUOTES), '🔥');
+        triggerDrama({
+          speedLines: 45,
+          speedLinesColor: '#f472b6',
+          flash: 0.45,
+          letterbox: true,
+          banner: shotPottedCount >= 3 ? `🔥 ${shotPottedCount} 連殺神蹟！！` : '🔥 雙響炮連擊！！',
+          sub: '這根本是開外掛吧！',
+          bannerColor: '#f472b6',
+          bannerDuration: 75
+        });
+        spawnDanmaku(DANMAKU_HYPE, 6);
+        spawnFirework(TABLE_W * 0.35, TABLE_H * 0.4);
+        spawnFirework(TABLE_W * 0.65, TABLE_H * 0.4);
+        spawnPaparazzi(6);
+        spawnMemeRain(14);
+        spawnUFO(TABLE_W / 2, TABLE_H / 2);
+      } else if (shotPottedCount === 1) {
+        setCommentary(pickRandom(SCORE_QUOTES), '🎉');
+      } else {
+        if (lastShotPower > 0.7) {
+          audio.playSadTrombone();
+          spawnDanmaku(DANMAKU_FAIL, 4);
+        } else {
+          // 輕輕放槍沒進球：召喚動漫冷場烏鴉飛過「阿呆～阿呆～」
+          spawnAnimeCrows(3);
+        }
+        setCommentary(pickRandom(MISS_QUOTES), '🤡');
+      }
+
+      // 每 3 桿自動在桌上生一塊香蕉皮或觸發奇葩事件添亂
+      if (shots > 0 && shots % 3 === 0) {
+        if (!activeEvent) {
+          triggerChaosEvent(false);
+        } else if (bananas.length < 2) {
+          spawnBanana(false);
+        }
+      }
+
+      shotPottedCount = 0;
+      shotScratched = false;
+      updateHUD();
+
+      // 檢查是否全部彩球都進洞了
+      const remainingBalls = balls.filter(b => !b.isCue && !b.isClone && !b.potted);
+      if (remainingBalls.length === 1 && !gameWon) {
+        // 最後一顆球會嚇到求饒並響起緊張和弦 + 開啟決戰聚光燈
+        const lastBall = remainingBalls[0];
+        lastBall.mood = 'scared';
+        lastBall.moodTimer = 180;
+        audio.playDramaticChord();
+        spawnSpeech(lastBall.x, lastBall.y, pickRandom(LAST_BALL_QUOTES), '#ffffff', '#dc2626', 90);
+        triggerDrama({
+          letterbox: true,
+          banner: '⚔️ 決戰最終球！',
+          sub: '全場聚光燈鎖定最後生還者！',
+          bannerColor: '#f87171',
+          bannerDuration: 85,
+          focusX: lastBall.x,
+          focusY: lastBall.y
+        });
+      } else if (remainingBalls.length === 0 && !gameWon) {
+        triggerWin();
+      }
+    }
+
+    // 勝利結算
+    function triggerWin() {
+      gameWon = true;
+      audio.playWin();
+
+      // 灑彩帶特效
+      for (let i = 0; i < 6; i++) {
+        spawnParticles(randRange(150, TABLE_W - 150), randRange(100, TABLE_H - 100), 20, pickRandom(['#fde047', '#f472b6', '#34d399', '#60a5fa']), 7);
+        spawnFirework(randRange(160, TABLE_W - 160), randRange(110, TABLE_H - 140));
+      }
+      spawnPaparazzi(12);
+      spawnDanmaku(DANMAKU_HYPE, 8);
+
+      let rank = '撞球界喜劇之王';
+      let sub = '你的每一桿都充滿了歡笑與奇蹟，球館老闆決定幫你立銅像！';
+      if (shots <= 7) {
+        rank = '物理法則破壞神';
+        sub = '區區幾桿就清台！你確定你沒有偷偷用念力控制球球嗎？';
+      } else if (shots >= 18) {
+        rank = '堅持到底的搞笑藝人';
+        sub = '雖然桿數有點感人，但娛樂效果直接拉滿 100 分！';
+      }
+
+      document.getElementById('winTitleBadge').textContent = `稱號：${rank}`;
+      document.getElementById('winSubtitle').textContent = sub;
+      document.getElementById('finalScore').textContent = score;
+      document.getElementById('finalShots').textContent = shots;
+      setTimeout(() => {
+        winModal.classList.remove('hidden');
+      }, 450);
+    }
+
+    // --- 7. 繪製系統 (Canvas 2D 卡通風格) ---
+    function render() {
+      // 清除畫布
+      ctx.clearRect(0, 0, TABLE_W, TABLE_H);
+
+      // 動態鏡頭特寫縮放 + 鏡頭震動位移
+      ctx.save();
+      if (dramaEnabled) {
+        const keepZoom = drama.slowMoTimer > 0 || drama.wastedTimer > 15;
+        if (!keepZoom) drama.targetZoom = 1;
+        drama.zoom += (drama.targetZoom - drama.zoom) * 0.12;
+        if (drama.zoom > 1.003) {
+          const z = drama.zoom;
+          let tx = TABLE_W / 2 - drama.focusX * z;
+          let ty = TABLE_H / 2 - drama.focusY * z;
+          tx = Math.min(0, Math.max(TABLE_W * (1 - z), tx));
+          ty = Math.min(0, Math.max(TABLE_H * (1 - z), ty));
+          ctx.translate(tx, ty);
+          ctx.scale(z, z);
+        }
+      }
+
+      if (dramaEnabled && drama.camShake > 0.3) {
+        const sx = (Math.random() - 0.5) * drama.camShake * 2;
+        const sy = (Math.random() - 0.5) * drama.camShake * 2;
+        ctx.translate(sx, sy);
+        drama.camShake *= 0.86;
+      } else {
+        drama.camShake = 0;
+      }
+
+      drawTable();
+      drawPortals();
+      drawBananas();
+      drawTornado();
+
+      // 如果正在瞄準，先畫輔助虛線
+      if (isDragging && !isMoving && !balls[0].potted) {
+        drawAimGuide();
+      }
+
+      // 繪製高速球的彩虹超音速尾跡
+      drawBallTrails();
+
+      // 繪製所有尚未進袋的表情球
+      for (const b of balls) {
+        if (!b.potted) {
+          drawBall(b);
+        }
+      }
+
+      // 如果正在瞄準，畫出奇葩球桿
+      if (isDragging && !isMoving && !balls[0].potted) {
+        drawCueStick();
+      }
+
+      drawCatPaw();
+      updateAndDrawShockwaves();
+      updateAndDrawParticles();
+      updateAndDrawMenacing();
+      updateAndDrawComicStamps();
+      updateAndDrawLightnings();
+      updateAndDrawUFOs();
+      updateAndDrawCrows();
+      updateAndDrawSakura();
+      updateAndDrawSouls();
+      updateAndDrawFloatingTexts();
+
+      ctx.restore();
+
+      // 疊加電影級與日漫級戲劇後製特效
+      drawDramaOverlay();
+    }
+
+    // 繪製高速球彩虹超音速尾跡
+    function drawBallTrails() {
+      if (!dramaEnabled) return;
+      const rainbow = ['#ef4444', '#f97316', '#facc15', '#4ade80', '#38bdf8', '#a855f7'];
+      for (const b of balls) {
+        if (b.potted || !b.trail || b.trail.length < 2) continue;
+        ctx.save();
+        for (let i = 0; i < b.trail.length; i++) {
+          const pt = b.trail[i];
+          const ratio = (i + 1) / b.trail.length;
+          ctx.globalAlpha = ratio * 0.45;
+          ctx.fillStyle = rainbow[i % rainbow.length];
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, b.radius * ratio * 0.85, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 繪製漫畫擬聲詞爆炸貼紙
+    function updateAndDrawComicStamps() {
+      for (let i = comicStamps.length - 1; i >= 0; i--) {
+        const st = comicStamps[i];
+        st.life--;
+        if (st.life <= 0) {
+          comicStamps.splice(i, 1);
+          continue;
+        }
+        const progress = 1 - st.life / st.maxLife;
+        const scale = progress < 0.2 ? 0.3 + (progress / 0.2) * 0.95 : (progress < 0.35 ? 1.25 - ((progress - 0.2) / 0.15) * 0.25 : 1);
+        const alpha = st.life < 10 ? st.life / 10 : 1;
+
+        ctx.save();
+        ctx.translate(st.x, st.y);
+        ctx.rotate(st.angle);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = alpha;
+
+        // 12 角漫畫尖刺星形外框
+        const spikes = 12;
+        ctx.beginPath();
+        for (let s = 0; s < spikes * 2; s++) {
+          const r = s % 2 === 0 ? 44 : 28;
+          const a = (s / (spikes * 2)) * Math.PI * 2;
+          const px = Math.cos(a) * r * 1.25;
+          const py = Math.sin(a) * r * 0.85;
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = st.bg;
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#111827';
+        ctx.stroke();
+
+        // 漫畫擬聲字
+        ctx.font = '900 20px Fredoka, "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#111827';
+        ctx.strokeText(st.text, 0, 1);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(st.text, 0, 1);
+        ctx.restore();
+      }
+    }
+
+    // 繪製八點檔天打雷劈閃電
+    function updateAndDrawLightnings() {
+      for (let i = lightnings.length - 1; i >= 0; i--) {
+        const lt = lightnings[i];
+        lt.life--;
+        if (lt.life <= 0) {
+          lightnings.splice(i, 1);
+          continue;
+        }
+        const alpha = lt.life / lt.maxLife;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // 外層電光暈
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 14 * alpha;
+        ctx.beginPath();
+        lt.segments.forEach((seg, idx) => {
+          if (idx === 0) ctx.moveTo(seg.x1, seg.y1);
+          ctx.lineTo(seg.x2, seg.y2);
+        });
+        ctx.stroke();
+
+        // 內層亮白閃電核心
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 5 * alpha;
+        ctx.stroke();
+
+        // 落地雷擊光圈
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.75)';
+        ctx.beginPath();
+        ctx.arc(lt.tx, lt.ty, 26 * (1.2 - alpha * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 繪製幽浮外星光束綁架
+    function updateAndDrawUFOs() {
+      for (let i = ufos.length - 1; i >= 0; i--) {
+        const u = ufos[i];
+        if (u.phase === 'arrive') {
+          u.x += (u.targetX - u.x) * 0.14;
+          if (Math.abs(u.x - u.targetX) < 4) {
+            u.phase = 'abduct';
+            u.timer = 64;
+          }
+        } else if (u.phase === 'abduct') {
+          u.timer--;
+          u.victimOffset = (1 - u.timer / 64);
+          if (u.timer <= 0) u.phase = 'leave';
+        } else {
+          u.x += 12;
+          u.y -= 2.5;
+          if (u.x > TABLE_W + 100 || u.y < -60) {
+            ufos.splice(i, 1);
+            continue;
+          }
+        }
+
+        const hoverY = u.y + Math.sin(Date.now() * 0.01) * 4;
+        ctx.save();
+
+        // 綠色外星牽引光束
+        if (u.phase === 'abduct') {
+          const beamGrad = ctx.createLinearGradient(u.x, hoverY + 12, u.x, u.beamBottomY);
+          beamGrad.addColorStop(0, 'rgba(74, 222, 128, 0.65)');
+          beamGrad.addColorStop(1, 'rgba(74, 222, 128, 0.08)');
+          ctx.fillStyle = beamGrad;
+          ctx.beginPath();
+          ctx.moveTo(u.x - 16, hoverY + 12);
+          ctx.lineTo(u.x + 16, hoverY + 12);
+          ctx.lineTo(u.x + 62, u.beamBottomY);
+          ctx.lineTo(u.x - 62, u.beamBottomY);
+          ctx.closePath();
+          ctx.fill();
+
+          // 被吸上去旋轉的無厘頭受害者
+          const vy = u.beamBottomY - (u.beamBottomY - (hoverY + 20)) * u.victimOffset;
+          ctx.save();
+          ctx.translate(u.x + Math.sin(u.timer * 0.35) * 8, vy);
+          ctx.rotate(u.timer * 0.25);
+          ctx.font = '26px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(u.victim, 0, 0);
+          ctx.restore();
+        }
+
+        // 卡通飛碟本體
+        ctx.translate(u.x, hoverY);
+        // 玻璃駕駛艙
+        ctx.fillStyle = '#a5f3fc';
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, -6, 18, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+
+        // 金屬飛碟底盤
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 34, 11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 閃爍霓虹燈泡
+        for (let l = -2; l <= 2; l++) {
+          ctx.fillStyle = (Math.floor(Date.now() / 120) + l) % 2 === 0 ? '#fde047' : '#f472b6';
+          ctx.beginPath();
+          ctx.arc(l * 11, 2, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 繪製無厘頭迷因雨
+    function updateAndDrawMemeRain() {
+      for (let i = memeRain.length - 1; i >= 0; i--) {
+        const m = memeRain[i];
+        m.x += m.vx;
+        m.y += m.vy;
+        m.vy += 0.16;
+        m.rot += m.vrot;
+        m.life--;
+
+        // 落地彈跳一次增加搞笑感
+        if (m.y > TABLE_H - 28 && !m.bounced) {
+          m.y = TABLE_H - 28;
+          m.vy = -m.vy * 0.55;
+          m.bounced = true;
+        }
+
+        if (m.life <= 0 || m.y > TABLE_H + 60) {
+          memeRain.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, m.life / 25);
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.rot);
+        ctx.font = `${m.size}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(m.emoji, 0, 0);
+        ctx.restore();
+      }
+    }
+
+    // 繪製 JOJO 風格紫紅擬聲字（ゴゴゴゴ）
+    function updateAndDrawMenacing() {
+      for (let i = menacingTexts.length - 1; i >= 0; i--) {
+        const m = menacingTexts[i];
+        m.x += m.vx + Math.sin(m.life * 0.6) * 0.6;
+        m.y += m.vy;
+        m.life--;
+        if (m.life <= 0) {
+          menacingTexts.splice(i, 1);
+          continue;
+        }
+        const alpha = Math.min(1, m.life / 18);
+        ctx.save();
+        ctx.translate(m.x, m.y);
+        ctx.rotate(m.angle);
+        ctx.globalAlpha = alpha;
+        ctx.font = `900 ${m.size}px "Noto Sans TC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#111827';
+        ctx.strokeText(m.char, 0, 0);
+        ctx.fillStyle = '#c026d3';
+        ctx.fillText(m.char, 0, 0);
+        ctx.restore();
+      }
+    }
+
+    // 繪製動漫冷場烏鴉飛過（阿呆～阿呆～ ......）
+    function updateAndDrawCrows() {
+      for (let i = animeCrows.length - 1; i >= 0; i--) {
+        const c = animeCrows[i];
+        c.x += c.vx;
+        c.flapPhase += 0.28;
+        if (c.x < -120) {
+          animeCrows.splice(i, 1);
+          continue;
+        }
+        const bobY = c.y + Math.sin(c.flapPhase) * 6;
+        ctx.save();
+        ctx.translate(c.x, bobY);
+
+        // 簡筆漫畫黑烏鴉
+        ctx.fillStyle = '#111827';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        // 身體
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 14, 8, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // 拍動的翅膀
+        const wingY = Math.sin(c.flapPhase) * 14;
+        ctx.beginPath();
+        ctx.moveTo(-4, -2);
+        ctx.quadraticCurveTo(4, -14 + wingY, 14, -4 + wingY);
+        ctx.quadraticCurveTo(6, 2, -4, -2);
+        ctx.fill();
+        // 黃色鳥喙
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.moveTo(-13, -2);
+        ctx.lineTo(-22, 1);
+        ctx.lineTo(-13, 4);
+        ctx.closePath();
+        ctx.fill();
+        // 呆萌白眼
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-8, -2, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 漂浮的冷場台詞「阿呆～阿呆～」
+        ctx.font = '900 15px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#111827';
+        ctx.strokeText(c.text, 0, -22);
+        ctx.fillStyle = '#e5e7eb';
+        ctx.fillText(c.text, 0, -22);
+        ctx.restore();
+      }
+    }
+
+    // 繪製動漫回憶殺飄落櫻花瓣
+    function updateAndDrawSakura() {
+      for (let i = sakuraPetals.length - 1; i >= 0; i--) {
+        const s = sakuraPetals[i];
+        s.x += s.vx + Math.sin(s.life * 0.08) * 0.8;
+        s.y += s.vy;
+        s.rot += s.vrot;
+        s.life--;
+        if (s.life <= 0 || s.y > TABLE_H + 30) {
+          sakuraPetals.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.9, s.life / 25);
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.rot);
+        ctx.fillStyle = '#fbcfe8';
+        ctx.strokeStyle = '#f472b6';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s.size, s.size * 0.55, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 繪製慶祝煙火
+    function updateAndDrawFireworks() {
+      for (let i = fireworks.length - 1; i >= 0; i--) {
+        const fw = fireworks[i];
+        fw.life--;
+        if (fw.life <= 0) {
+          fireworks.splice(i, 1);
+          continue;
+        }
+        const alpha = Math.max(0, fw.life / fw.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = fw.color;
+        for (const sp of fw.sparks) {
+          sp.x += sp.vx;
+          sp.y += sp.vy;
+          sp.vx *= 0.96;
+          sp.vy = sp.vy * 0.96 + 0.08; // 輕微重力下墜
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.size * alpha, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // 繪製巨星狗仔閃光燈
+    function updateAndDrawPaparazzi() {
+      for (let i = paparazzi.length - 1; i >= 0; i--) {
+        const pz = paparazzi[i];
+        if (pz.delay > 0) {
+          pz.delay--;
+          continue;
+        }
+        pz.life--;
+        if (pz.life <= 0) {
+          paparazzi.splice(i, 1);
+          continue;
+        }
+        const alpha = pz.life / pz.maxLife;
+        ctx.save();
+        ctx.translate(pz.x, pz.y);
+        ctx.globalAlpha = alpha * 0.9;
+        const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, pz.radius);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.4, 'rgba(254, 240, 138, 0.7)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, pz.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 十字星芒
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-pz.radius * 0.85, 0);
+        ctx.lineTo(pz.radius * 0.85, 0);
+        ctx.moveTo(0, -pz.radius * 0.85);
+        ctx.lineTo(0, pz.radius * 0.85);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 繪製直播觀眾席爆笑彈幕
+    function updateAndDrawDanmaku() {
+      ctx.save();
+      ctx.textBaseline = 'middle';
+      for (let i = danmakus.length - 1; i >= 0; i--) {
+        const d = danmakus[i];
+        d.x += d.vx;
+        if (d.x < -380) {
+          danmakus.splice(i, 1);
+          continue;
+        }
+        ctx.font = `900 ${d.size}px Fredoka, "Noto Sans TC", sans-serif`;
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(17, 24, 39, 0.88)';
+        ctx.strokeText(d.text, d.x, d.y);
+        ctx.fillStyle = d.color;
+        ctx.fillText(d.text, d.x, d.y);
+      }
+      ctx.restore();
+    }
+
+    // 繪製戲劇後製圖層（聚光燈、WASTED 悲劇濾鏡、日漫集中線、煙火、狗仔閃光、彈幕、奧義切入、新聞跑馬燈、電影黑邊、特寫大字）
+    function drawDramaOverlay() {
+      if (!dramaEnabled) return;
+
+      // 1. 最後一球「決戰舞台聚光燈」
+      const remainingColored = balls.filter(b => !b.isCue && !b.isClone && !b.potted);
+      if (remainingColored.length === 1 && !gameWon && drama.wastedTimer <= 0) {
+        const lastBall = remainingColored[0];
+        const cue = balls[0];
+        ctx.save();
+        // 戲劇暗角氛圍
+        const vig = ctx.createRadialGradient(lastBall.x, lastBall.y, 70, lastBall.x, lastBall.y, 520);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(0.45, 'rgba(10, 6, 20, 0.35)');
+        vig.addColorStop(1, 'rgba(5, 2, 12, 0.72)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, TABLE_W, TABLE_H);
+
+        // 照向最後一球與白球的舞台聚光燈光環
+        [lastBall, cue].forEach((b, idx) => {
+          if (b.potted) return;
+          const spot = ctx.createRadialGradient(b.x, b.y, 8, b.x, b.y, 92);
+          spot.addColorStop(0, idx === 0 ? 'rgba(254, 240, 138, 0.32)' : 'rgba(186, 230, 253, 0.24)');
+          spot.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = spot;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 92, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      }
+
+      // 2. 洗袋「WASTED」黑白悲劇特寫
+      if (drama.wastedTimer > 0) {
+        drama.wastedTimer--;
+        const fade = Math.min(1, drama.wastedTimer / 20);
+        ctx.save();
+        // 使用 saturation 混合模式讓畫面轉為電影黑白灰階
+        ctx.globalCompositeOperation = 'saturation';
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.95 * fade})`;
+        ctx.fillRect(0, 0, TABLE_W, TABLE_H);
+        ctx.globalCompositeOperation = 'source-over';
+
+        // 暗紅色悲劇暗角
+        const redVig = ctx.createRadialGradient(TABLE_W / 2, TABLE_H / 2, 120, TABLE_W / 2, TABLE_H / 2, TABLE_W * 0.65);
+        redVig.addColorStop(0, 'rgba(0, 0, 0, 0.15)');
+        redVig.addColorStop(1, `rgba(127, 29, 29, ${0.72 * fade})`);
+        ctx.fillStyle = redVig;
+        ctx.fillRect(0, 0, TABLE_W, TABLE_H);
+
+        // 中央經典半透明黑帶與紅色 WASTED 大字
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+        ctx.fillRect(0, TABLE_H / 2 - 58, TABLE_W, 116);
+
+        ctx.font = '900 54px Fredoka, "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 8;
+        ctx.strokeStyle = '#000000';
+        ctx.strokeText('💀 洗袋啦！WASTED', TABLE_W / 2, TABLE_H / 2 - 8);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillText('💀 洗袋啦！WASTED', TABLE_W / 2, TABLE_H / 2 - 8);
+
+        ctx.font = '700 18px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = '#fca5a5';
+        ctx.fillText('白球決定提早登出人生（-50 分）', TABLE_W / 2, TABLE_H / 2 + 34);
+        ctx.restore();
+      }
+
+      // 3. 日漫熱血集中線 (Anime Speed Lines)
+      if (drama.speedLinesTimer > 0) {
+        drama.speedLinesTimer--;
+        const alpha = Math.min(0.8, drama.speedLinesTimer / 18);
+        ctx.save();
+        ctx.translate(drama.focusX, drama.focusY);
+        ctx.fillStyle = drama.speedLinesColor;
+        ctx.globalAlpha = alpha * 0.55;
+        const lineCount = 44;
+        const jitter = (Date.now() % 100) * 0.002;
+        for (let i = 0; i < lineCount; i++) {
+          const a = (i / lineCount) * Math.PI * 2 + jitter;
+          const innerR = 175 + ((i * 37) % 95);
+          const outerR = 780;
+          const spread = 0.024;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * innerR, Math.sin(a) * innerR);
+          ctx.lineTo(Math.cos(a - spread) * outerR, Math.sin(a - spread) * outerR);
+          ctx.lineTo(Math.cos(a + spread) * outerR, Math.sin(a + spread) * outerR);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 4. 衝擊閃光 (Flash)
+      if (drama.flashAlpha > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = drama.flashAlpha;
+        ctx.fillStyle = drama.flashColor;
+        ctx.fillRect(0, 0, TABLE_W, TABLE_H);
+        ctx.restore();
+        drama.flashAlpha *= 0.82;
+      }
+      // 4.5 慶祝煙火、狗仔閃光燈、無厘頭迷因雨與觀眾席彈幕
+      updateAndDrawFireworks();
+      updateAndDrawPaparazzi();
+      updateAndDrawMemeRain();
+      updateAndDrawDanmaku();
+
+      // 4.8 日漫必殺奧義切入條 (Anime Skill Cut-In)
+      if (drama.cutInTimer > 0) {
+        drama.cutInTimer--;
+        const p = 1 - drama.cutInTimer / drama.cutInMax;
+        let slideX = 0;
+        if (p < 0.18) {
+          slideX = (1 - p / 0.18) * TABLE_W;
+        } else if (p > 0.8) {
+          slideX = -((p - 0.8) / 0.2) * TABLE_W;
+        }
+        ctx.save();
+        ctx.translate(slideX, TABLE_H * 0.5);
+        ctx.rotate(-0.045);
+
+        // 雙層霓虹切入色帶
+        ctx.fillStyle = 'rgba(15, 10, 30, 0.92)';
+        ctx.fillRect(-TABLE_W, -44, TABLE_W * 3, 88);
+        ctx.fillStyle = drama.cutInColor;
+        ctx.fillRect(-TABLE_W, -44, TABLE_W * 3, 7);
+        ctx.fillRect(-TABLE_W, 37, TABLE_W * 3, 7);
+
+        // 巨大 Emoji 與奧義大字
+        ctx.font = '900 36px Fredoka, "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = '#000000';
+        const label = `${drama.cutInEmoji}  ${drama.cutInTitle}  ${drama.cutInEmoji}`;
+        ctx.strokeText(label, TABLE_W / 2, 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(label, TABLE_W / 2, 2);
+        ctx.restore();
+      }
+
+      // 5. 電影寬銀幕上下黑邊 (Letterbox)
+      const keepLetterbox = drama.slowMoTimer > 0 || drama.wastedTimer > 0 || drama.bannerTimer > 12;
+      drama.targetLetterbox = keepLetterbox ? 48 : 0;
+      drama.letterbox += (drama.targetLetterbox - drama.letterbox) * 0.18;
+      if (drama.letterbox > 0.8) {
+        ctx.save();
+        ctx.fillStyle = '#05030a';
+        ctx.fillRect(0, 0, TABLE_W, drama.letterbox);
+        ctx.fillRect(0, TABLE_H - drama.letterbox, TABLE_W, drama.letterbox);
+        // 慢動作播放中提示
+        if (drama.slowMoTimer > 0) {
+          ctx.font = '700 13px Fredoka, "Noto Sans TC", sans-serif';
+          ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('● SLOW MOTION 特寫中', TABLE_W - 22, drama.letterbox / 2);
+        }
+        ctx.restore();
+      }
+
+      // 6. 電影／綜藝大字特寫橫幅
+      if (drama.bannerTimer > 0 && drama.wastedTimer <= 0) {
+        drama.bannerTimer--;
+        const progress = 1 - drama.bannerTimer / drama.bannerMax;
+        const popScale = progress < 0.15 ? 0.5 + (progress / 0.15) * 0.65 : (progress < 0.25 ? 1.15 - ((progress - 0.15) / 0.1) * 0.15 : 1);
+        const fade = drama.bannerTimer < 15 ? drama.bannerTimer / 15 : 1;
+
+        ctx.save();
+        ctx.translate(TABLE_W / 2, TABLE_H * 0.24);
+        ctx.scale(popScale, popScale);
+        ctx.rotate(-0.03);
+        ctx.globalAlpha = fade;
+
+        ctx.font = '900 44px Fredoka, "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 9;
+        ctx.strokeStyle = '#111827';
+        ctx.strokeText(drama.bannerText, 0, 0);
+        ctx.fillStyle = drama.bannerColor;
+        ctx.fillText(drama.bannerText, 0, 0);
+
+        if (drama.bannerSub) {
+          ctx.font = '700 17px "Noto Sans TC", sans-serif';
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = '#111827';
+          ctx.strokeText(drama.bannerSub, 0, 36);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(drama.bannerSub, 0, 36);
+        }
+        ctx.restore();
+      }
+
+      // 7. 綜藝緊急快報跑馬燈 (Breaking News Ticker)
+      if (drama.tickerTimer > 0) {
+        drama.tickerTimer--;
+        drama.tickerX -= 4.2;
+        const barY = TABLE_H - Math.max(32, drama.letterbox + 32);
+        const fade = drama.tickerTimer < 20 ? drama.tickerTimer / 20 : 1;
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = 'rgba(185, 28, 28, 0.92)';
+        ctx.fillRect(0, barY, TABLE_W, 30);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(0, barY, TABLE_W, 2.5);
+        ctx.font = '900 16px "Noto Sans TC", sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(drama.tickerText, drama.tickerX, barY + 16);
+        ctx.restore();
+      }
+
+      // 8. 復古電視訊號中斷故障畫面 (PLEASE STAND BY)
+      if (drama.glitchTimer > 0) {
+        drama.glitchTimer--;
+        ctx.save();
+        // 彩條故障閃爍
+        const barColors = ['#e5e7eb', '#facc15', '#22d3ee', '#4ade80', '#e879f9', '#ef4444', '#3b82f6'];
+        ctx.globalAlpha = 0.24;
+        const bw = TABLE_W / barColors.length;
+        barColors.forEach((c, idx) => {
+          ctx.fillStyle = c;
+          ctx.fillRect(idx * bw, 0, bw + 1, TABLE_H);
+        });
+        // 隨機水平雜訊撕裂條
+        ctx.globalAlpha = 0.45;
+        for (let s = 0; s < 10; s++) {
+          ctx.fillStyle = Math.random() > 0.5 ? '#ffffff' : '#000000';
+          ctx.fillRect(0, Math.random() * TABLE_H, TABLE_W, randRange(2, 10));
+        }
+        // 中央訊號中斷搞笑告示牌
+        ctx.globalAlpha = 0.92;
+        ctx.fillStyle = '#111827';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(TABLE_W / 2 - 215, TABLE_H / 2 - 42, 430, 84, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '900 24px Fredoka, "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText('📺 訊號異常！物理引擎急救中...', TABLE_W / 2, TABLE_H / 2 - 10);
+        ctx.font = '700 14px "Noto Sans TC", sans-serif';
+        ctx.fillStyle = '#e5e7eb';
+        ctx.fillText('PLEASE STAND BY — 請勿拍打您的螢幕', TABLE_W / 2, TABLE_H / 2 + 20);
+        ctx.restore();
+      }
+
+      // 9. 經典 JOJO「To Be Continued ➔」復古茶色定格畫面
+      if (drama.tbcTimer > 0) {
+        drama.tbcTimer--;
+        const fade = drama.tbcTimer < 12 ? drama.tbcTimer / 12 : 1;
+        ctx.save();
+        // 復古棕黃色濾鏡
+        ctx.fillStyle = `rgba(180, 120, 45, ${0.34 * fade})`;
+        ctx.fillRect(0, 0, TABLE_W, TABLE_H);
+
+        // 左下角滑入的經典大箭頭橫幅
+        const slideIn = Math.min(1, (64 - drama.tbcTimer) / 10);
+        const ax = 28 + (1 - slideIn) * -280;
+        const ay = TABLE_H - 74;
+
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay + 24);
+        ctx.lineTo(ax + 44, ay);
+        ctx.lineTo(ax + 44, ay + 12);
+        ctx.lineTo(ax + 310, ay + 12);
+        ctx.lineTo(ax + 296, ay + 36);
+        ctx.lineTo(ax + 44, ay + 36);
+        ctx.lineTo(ax + 44, ay + 48);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = 'italic 900 23px Georgia, serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#451a03';
+        ctx.fillText('To Be Continued', ax + 56, ay + 24);
+        ctx.restore();
+      }
+    }
+
+    // 繪製撞球桌（木框、絨布桌面、奇葩事件主題背景、六個球袋與吸塵器旋渦）
+    function drawTable() {
+      const time = Date.now() * 0.004;
+      const isIce = activeEvent && activeEvent.id === 'ice';
+      const isBounce = activeEvent && activeEvent.id === 'bounce';
+      const isWind = activeEvent && activeEvent.id === 'wind';
+
+      // 1. 外層木質球桌框
+      const woodGrad = ctx.createLinearGradient(0, 0, TABLE_W, TABLE_H);
+      woodGrad.addColorStop(0, '#78350f');
+      woodGrad.addColorStop(0.5, '#92400e');
+      woodGrad.addColorStop(1, '#451a03');
+      ctx.fillStyle = woodGrad;
+      ctx.fillRect(0, 0, TABLE_W, TABLE_H);
+
+      // 桌框裝飾鉚釘
+      ctx.fillStyle = '#fde047';
+      const studsX = [TABLE_W * 0.25, TABLE_W * 0.75];
+      studsX.forEach(sx => {
+        ctx.beginPath();
+        ctx.arc(sx, CUSHION / 2, 4, 0, Math.PI * 2);
+        ctx.arc(sx, TABLE_H - CUSHION / 2, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 2. 內層絨布桌面（依奇葩事件變換視覺主題）
+      const feltGrad = ctx.createRadialGradient(
+        TABLE_W / 2, TABLE_H / 2, 40,
+        TABLE_W / 2, TABLE_H / 2, TABLE_W * 0.6
+      );
+      if (isIce) {
+        feltGrad.addColorStop(0, '#bae6fd');
+        feltGrad.addColorStop(1, '#0284c7');
+      } else if (isBounce) {
+        const hue = (Date.now() * 0.12) % 360;
+        feltGrad.addColorStop(0, `hsl(${hue}, 70%, 38%)`);
+        feltGrad.addColorStop(1, `hsl(${(hue + 60) % 360}, 75%, 22%)`);
+      } else {
+        feltGrad.addColorStop(0, '#16a34a');
+        feltGrad.addColorStop(1, '#14532d');
+      }
+
+      ctx.fillStyle = feltGrad;
+      ctx.fillRect(CUSHION, CUSHION, TABLE_W - CUSHION * 2, TABLE_H - CUSHION * 2);
+
+      // 內邊框陰影線（彈力桌時發亮霓虹）
+      ctx.strokeStyle = isBounce ? '#f472b6' : '#052e16';
+      ctx.lineWidth = isBounce ? 6 : 5;
+      ctx.strokeRect(CUSHION, CUSHION, TABLE_W - CUSHION * 2, TABLE_H - CUSHION * 2);
+
+      // 3. 桌面輔助線與浮水印
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 2;
+      // 發球線
+      ctx.beginPath();
+      ctx.moveTo(TABLE_W * 0.25, CUSHION + 6);
+      ctx.lineTo(TABLE_W * 0.25, TABLE_H - CUSHION - 6);
+      ctx.stroke();
+
+      // 中央裝飾圓與搞笑標誌
+      ctx.beginPath();
+      ctx.arc(TABLE_W / 2, TABLE_H / 2, 54, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.font = '900 22px Fredoka, "Noto Sans TC", sans-serif';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('FUNNY POOL', TABLE_W / 2, TABLE_H / 2);
+
+      // 妖風陣陣動態風線
+      if (isWind) {
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.35)';
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 6; i++) {
+          const wx = ((Date.now() * 0.25 + i * 170) % (TABLE_W - CUSHION * 2)) + CUSHION;
+          const wy = CUSHION + 60 + i * 68;
+          ctx.beginPath();
+          ctx.moveTo(wx - 40, wy);
+          ctx.quadraticCurveTo(wx, wy - 10, wx + 40, wy);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // 4. 繪製六個球袋（啟動吸塵器球袋時顯示紫色旋渦）
+      for (const p of POCKETS) {
+        ctx.save();
+        if (isVacuumActive) {
+          ctx.translate(p.x, p.y);
+          ctx.rotate(time * 2.5);
+          ctx.strokeStyle = '#e879f9';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.arc(0, 0, POCKET_RADIUS + 14 + Math.sin(time * 3) * 4, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+          ctx.save();
+        }
+
+        // 球袋金屬邊圈
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, POCKET_RADIUS + 3, 0, Math.PI * 2);
+        ctx.fillStyle = isVacuumActive ? '#c026d3' : '#ca8a04';
+        ctx.fill();
+
+        // 球袋黑洞
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, POCKET_RADIUS - 1, 0, Math.PI * 2);
+        ctx.fillStyle = '#09090b';
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 繪製成對任意門 (藍門 ↔ 橘門)
+    function drawPortals() {
+      if (portals.length === 0) return;
+      const t = Date.now() * 0.008;
+      for (const p of portals) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+
+        // 外圍發光暈
+        const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, p.radius + 10);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.45, p.color);
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius + 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 旋轉時空旋渦環
+        ctx.rotate(t);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius * 0.72, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+    }
+
+    // 更新與繪製進洞球球的「靈魂升天」小天使
+    function updateAndDrawSouls() {
+      for (let i = souls.length - 1; i >= 0; i--) {
+        const s = souls[i];
+        s.life--;
+        s.y -= 1.35;
+        s.x += Math.sin(s.phase + (s.maxLife - s.life) * 0.14) * 1.1;
+        if (s.life <= 0) {
+          souls.splice(i, 1);
+          continue;
+        }
+        const alpha = Math.min(0.88, (s.life / s.maxLife) * 1.4);
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.globalAlpha = alpha;
+
+        // 兩側天使小翅膀
+        const wingFlap = Math.sin(Date.now() * 0.025 + s.phase) * 0.35;
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        [-1, 1].forEach(dir => {
+          ctx.save();
+          ctx.translate(dir * 12, -2);
+          ctx.rotate(dir * (0.2 + wingFlap));
+          ctx.beginPath();
+          ctx.ellipse(dir * 7, 0, 9, 4.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // 半透明靈魂球本體
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // 頭頂金色光環
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(0, -18, 9, 3.2, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 升天小字
+        ctx.font = '900 13px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 3;
+        ctx.strokeText(s.text, 0, -28);
+        ctx.fillText(s.text, 0, -28);
+
+        ctx.restore();
+      }
+    }
+
+    // 繪製香蕉皮
+    function drawBananas() {
+      const time = Date.now() * 0.005;
+      for (const ban of bananas) {
+        ctx.save();
+        ctx.translate(ban.x, ban.y);
+        ctx.rotate(Math.sin(time + ban.wobble) * 0.12);
+
+        // 黃色危險光圈
+        ctx.beginPath();
+        ctx.arc(0, 0, ban.radius + 3, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+        ctx.fill();
+
+        // 香蕉圖示
+        ctx.font = '32px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🍌', 0, 2);
+        ctx.restore();
+      }
+    }
+
+    // 繪製迷你龍捲風
+    function drawTornado() {
+      if (!tornado) return;
+      const t = Date.now() * 0.012;
+      ctx.save();
+      ctx.translate(tornado.x, tornado.y);
+      for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.rotate(t * (i % 2 === 0 ? 1 : -1.3) + i);
+        ctx.strokeStyle = `rgba(224, 242, 254, ${0.7 - i * 0.14})`;
+        ctx.lineWidth = 4 - i * 0.6;
+        ctx.setLineDash([14, 10]);
+        ctx.beginPath();
+        ctx.arc(0, 0, 14 + i * 14, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.font = '24px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🌪️', 0, 0);
+      ctx.restore();
+    }
+
+    // 繪製搗蛋橘貓爪
+    function drawCatPaw() {
+      if (!catPaw) return;
+      ctx.save();
+      ctx.translate(catPaw.x, catPaw.y);
+      if (!catPaw.fromTop) {
+        ctx.scale(1, -1);
+      }
+
+      // 毛茸茸橘貓手臂
+      ctx.fillStyle = '#fb923c';
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(-28, -220, 56, 225, 28);
+      ctx.fill();
+      ctx.stroke();
+
+      // 橘貓虎斑條紋
+      ctx.fillStyle = '#ea580c';
+      for (let sy = -170; sy <= -60; sy += 34) {
+        ctx.beginPath();
+        ctx.roundRect(-26, sy, 22, 10, 5);
+        ctx.fill();
+      }
+
+      // 可愛粉紅肉球
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath();
+      ctx.ellipse(0, -14, 15, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const toes = [-14, -5, 5, 14];
+      toes.forEach((tx, idx) => {
+        ctx.beginPath();
+        ctx.arc(tx, idx === 0 || idx === 3 ? 2 : 6, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.restore();
+    }
+
+    // 更新與繪製炸彈衝擊波光環
+    function updateAndDrawShockwaves() {
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.radius += 11;
+        sw.alpha -= 0.055;
+        if (sw.alpha <= 0 || sw.radius >= sw.maxRadius) {
+          shockwaves.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sw.alpha);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 8 * sw.alpha;
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 繪製單顆表情球
+    function drawBall(b) {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      if (b.isClone) {
+        ctx.globalAlpha = 0.72;
+      }
+
+      // 底部陰影
+      ctx.beginPath();
+      ctx.arc(3, 5, b.radius, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+      ctx.fill();
+
+      // 球體漸層底色（炸彈模式變黑紅閃爍）
+      const ballColor = (b.isCue && isBombActive)
+        ? (Math.floor(Date.now() / 120) % 2 === 0 ? '#1e293b' : '#dc2626')
+        : b.color;
+      const grad = ctx.createRadialGradient(-b.radius * 0.35, -b.radius * 0.35, b.radius * 0.1, 0, 0, b.radius);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.28, ballColor);
+      grad.addColorStop(1, shadeColor(ballColor, -35));
+
+      ctx.beginPath();
+      ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // 卡通黑框線
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = b.isClone ? '#06b6d4' : '#111827';
+      ctx.stroke();
+
+      // 炸彈引信與火花
+      if (b.isCue && isBombActive) {
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, -b.radius);
+        ctx.quadraticCurveTo(8, -b.radius - 10, 14, -b.radius - 6);
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(14, -b.radius - 6, 4 + Math.random() * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 決定表情狀態（瞄準時讓可能被撞的球嚇到冒冷汗）
+      let mood = b.mood;
+      if (!b.isCue && !b.isClone && isDragging && !isMoving && mood === 'normal') {
+        const cue = balls[0];
+        const aimAngle = Math.atan2(dragStart.y - dragCurrent.y, dragStart.x - dragCurrent.x);
+        const ballAngle = Math.atan2(b.y - cue.y, b.x - cue.x);
+        const angleDiff = Math.abs(Math.atan2(Math.sin(aimAngle - ballAngle), Math.cos(aimAngle - ballAngle)));
+        if (angleDiff < 0.22) {
+          mood = 'scared';
+        }
+      }
+
+      // 繪製搞笑五官
+      drawBallFace(b, mood);
+
+      // 白球蓄力超過 70% 或觸發超級賽亞人覺醒：爆氣金光＋金色賽亞人尖刺髮型！
+      const isChargingSuper = b.isCue && isDragging && Math.hypot(dragStart.x - dragCurrent.x, dragStart.y - dragCurrent.y) > 112;
+      if (b.isCue && (isSuperSaiyan || isChargingSuper)) {
+        const pulse = 1 + Math.sin(Date.now() * 0.03) * 0.14;
+        // 金色爆氣光環
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        for (let a = 0; a < 12; a++) {
+          const ang = (a / 12) * Math.PI * 2 + Date.now() * 0.01;
+          const rOuter = b.radius * (a % 2 === 0 ? 1.55 : 1.25) * pulse;
+          const px = Math.cos(ang) * rOuter;
+          const py = Math.sin(ang) * rOuter;
+          if (a === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        // 標誌性金色賽亞人尖刺頭髮
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-b.radius * 0.7, -b.radius * 0.65);
+        ctx.lineTo(-b.radius * 0.95, -b.radius * 1.45);
+        ctx.lineTo(-b.radius * 0.35, -b.radius * 1.05);
+        ctx.lineTo(0, -b.radius * 1.75);
+        ctx.lineTo(b.radius * 0.35, -b.radius * 1.05);
+        ctx.lineTo(b.radius * 0.95, -b.radius * 1.45);
+        ctx.lineTo(b.radius * 0.7, -b.radius * 0.65);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 痛痛臉時額頭冒出經典漫畫紅色爆青筋 (💢)
+      if (mood === 'pain') {
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2.5;
+        const vx = b.radius * 0.62;
+        const vy = -b.radius * 0.62;
+        ctx.beginPath();
+        ctx.moveTo(vx - 5, vy - 2); ctx.lineTo(vx - 1, vy - 2); ctx.lineTo(vx - 1, vy - 6);
+        ctx.moveTo(vx + 5, vy - 2); ctx.lineTo(vx + 1, vy - 2); ctx.lineTo(vx + 1, vy - 6);
+        ctx.moveTo(vx - 5, vy + 2); ctx.lineTo(vx - 1, vy + 2); ctx.lineTo(vx - 1, vy + 6);
+        ctx.moveTo(vx + 5, vy + 2); ctx.lineTo(vx + 1, vy + 2); ctx.lineTo(vx + 1, vy + 6);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // 繪製表情球的搞笑動態五官
+    function drawBallFace(b, mood) {
+      const r = b.radius;
+      const eyeY = -r * 0.14;
+      const eyeX = r * 0.32;
+      const strokeCol = b.isBoss ? '#f8fafc' : '#111827';
+
+      ctx.save();
+      ctx.strokeStyle = strokeCol;
+      ctx.fillStyle = strokeCol;
+      ctx.lineWidth = Math.max(1.5, r * 0.1);
+      ctx.lineCap = 'round';
+
+      if (mood === 'boss') {
+        // 黑 8 老大專屬墨鏡
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(-r * 0.65, -r * 0.34, r * 0.56, r * 0.34, 3);
+        ctx.roundRect(r * 0.09, -r * 0.34, r * 0.56, r * 0.34, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.09, -r * 0.2);
+        ctx.lineTo(r * 0.09, -r * 0.2);
+        ctx.stroke();
+        // 酷酷歪嘴笑
+        ctx.strokeStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(0, r * 0.22, r * 0.26, 0.15, Math.PI * 0.72);
+        ctx.stroke();
+      } else if (mood === 'pain') {
+        // 痛到 X_X 眼與 O 形大叫嘴
+        const s = r * 0.16;
+        [-eyeX, eyeX].forEach(ex => {
+          ctx.beginPath();
+          ctx.moveTo(ex - s, eyeY - s); ctx.lineTo(ex + s, eyeY + s);
+          ctx.moveTo(ex + s, eyeY - s); ctx.lineTo(ex - s, eyeY + s);
+          ctx.stroke();
+        });
+        ctx.beginPath();
+        ctx.arc(0, r * 0.32, r * 0.18, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (mood === 'dizzy') {
+        // 暈頭轉向圈圈眼與波浪嘴
+        [-eyeX, eyeX].forEach(ex => {
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, r * 0.17, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, r * 0.06, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.28, r * 0.3);
+        ctx.quadraticCurveTo(-r * 0.12, r * 0.16, 0, r * 0.3);
+        ctx.quadraticCurveTo(r * 0.12, r * 0.44, r * 0.28, r * 0.3);
+        ctx.stroke();
+      } else if (mood === 'scared') {
+        // 嚇到瞪大眼＋張嘴＋冒冷汗
+        [-eyeX, eyeX].forEach(ex => {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, r * 0.22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#111827';
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, r * 0.08, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.fillStyle = '#111827';
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.34, r * 0.16, r * 0.22, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // 藍色冷汗滴
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(r * 0.62, -r * 0.42, r * 0.14, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // 正常 / 酷酷主角表情
+        [-eyeX, eyeX].forEach(ex => {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(ex, eyeY, r * 0.19, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#111827';
+          ctx.beginPath();
+          ctx.arc(ex + (b.vx > 0.5 ? 1.5 : b.vx < -0.5 ? -1.5 : 0), eyeY, r * 0.09, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.beginPath();
+        if (mood === 'cool') {
+          // 白球自信微笑＋挑眉
+          ctx.arc(0, r * 0.18, r * 0.25, 0.2, Math.PI - 0.2);
+        } else {
+          ctx.arc(0, r * 0.2, r * 0.22, 0.25, Math.PI - 0.25);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 繪製瞄準虛線
+    function drawAimGuide() {
+      const cue = balls[0];
+      const dx = dragStart.x - dragCurrent.x;
+      const dy = dragStart.y - dragCurrent.y;
+      const pullDist = Math.hypot(dx, dy);
+      if (pullDist < 10) return;
+
+      const angle = Math.atan2(dy, dx);
+      const powerRatio = Math.min(pullDist / 160, 1);
+      const lineLen = 140 + powerRatio * 240;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([10, 8]);
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${0.45 + powerRatio * 0.45})`;
+      ctx.moveTo(cue.x, cue.y);
+      ctx.lineTo(cue.x + Math.cos(angle) * lineLen, cue.y + Math.sin(angle) * lineLen);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 終點準心圓圈
+      ctx.beginPath();
+      ctx.arc(cue.x + Math.cos(angle) * lineLen, cue.y + Math.sin(angle) * lineLen, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#fde047';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 繪製奇葩球桿 (法國麵包 / 馬桶吸盤 / 鹹魚 / 經典球桿)
+    function drawCueStick() {
+      const cue = balls[0];
+      const dx = dragStart.x - dragCurrent.x;
+      const dy = dragStart.y - dragCurrent.y;
+      const pullDist = Math.hypot(dx, dy);
+      if (pullDist < 10) return;
+
+      const angle = Math.atan2(dy, dx);
+      const powerRatio = Math.min(pullDist / 160, 1);
+      const pullback = cue.radius + 14 + powerRatio * 75;
+      const style = CUE_STYLES[currentCueIndex];
+
+      ctx.save();
+      ctx.translate(cue.x, cue.y);
+      ctx.rotate(angle);
+
+      const stickLen = 210;
+      const startX = -pullback;
+
+      if (style.id === 'baguette') {
+        // 法國長棍麵包
+        ctx.fillStyle = '#d97706';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(startX - stickLen, -9, stickLen, 18, 9);
+        ctx.fill();
+        ctx.stroke();
+        // 麵包斜切紋路
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 2.5;
+        for (let x = startX - 25; x > startX - stickLen + 20; x -= 26) {
+          ctx.beginPath();
+          ctx.moveTo(x, -6);
+          ctx.lineTo(x - 10, 6);
+          ctx.stroke();
+        }
+      } else if (style.id === 'hammer') {
+        // 動漫神兵：100t 百噸巨鎚
+        ctx.fillStyle = '#d97706';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(startX - stickLen, -5, stickLen - 34, 10, 4);
+        ctx.fill();
+        ctx.stroke();
+        // 巨大紅色鎚頭
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(startX - 44, -30, 44, 60, 8);
+        ctx.fill();
+        ctx.stroke();
+        // 黃色「100t」字樣
+        ctx.fillStyle = '#fde047';
+        ctx.font = '900 15px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('100t', startX - 22, 1);
+      } else if (style.id === 'sword') {
+        // 動漫神兵：40米超浮誇大砍刀
+        // 刀柄與護手
+        ctx.fillStyle = '#78350f';
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(startX - stickLen - 45, -5, 42, 10);
+        ctx.strokeRect(startX - stickLen - 45, -5, 42, 10);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(startX - stickLen - 8, -18, 10, 36);
+        ctx.strokeRect(startX - stickLen - 8, -18, 10, 36);
+        // 超長寬大銀色刀身
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(startX - stickLen + 2, -13);
+        ctx.lineTo(startX - 24, -16);
+        ctx.lineTo(startX, 0);
+        ctx.lineTo(startX - 24, 16);
+        ctx.lineTo(startX - stickLen + 2, 13);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // 刀刃反光線
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(startX - stickLen + 10, -7);
+        ctx.lineTo(startX - 22, -9);
+        ctx.stroke();
+      } else if (style.id === 'slipper') {
+        // 台灣神級武器：藍白拖
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#1e3a8a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(startX - 140, -18, 140, 36, 16);
+        ctx.fill();
+        ctx.stroke();
+        // 經典藍色鞋帶
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath();
+        ctx.roundRect(startX - 95, -18, 36, 36, 6);
+        ctx.fill();
+        ctx.stroke();
+        // 鞋底藍邊
+        ctx.fillStyle = '#3b82f6';
+        ctx.fillRect(startX - 125, -12, 18, 24);
+      } else if (style.id === 'chicken') {
+        // 黃色尖叫雞本體
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#854d0e';
+        ctx.lineWidth = 2.5;
+        // 雞身與細長脖子
+        ctx.beginPath();
+        ctx.ellipse(startX - 155, 0, 50, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.roundRect(startX - 115, -7, 92, 14, 6);
+        ctx.fill();
+        ctx.stroke();
+        // 尖叫張大嘴的雞頭
+        ctx.beginPath();
+        ctx.arc(startX - 16, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // 紅色尖叫大嘴
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.ellipse(startX - 4, 0, 6, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // 驚恐雞眼
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(startX - 18, -5, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#111827';
+        ctx.beginPath();
+        ctx.arc(startX - 17, -5, 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (style.id === 'plunger') {
+        // 馬桶吸盤木柄
+        ctx.fillStyle = '#b45309';
+        ctx.strokeStyle = '#451a03';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(startX - stickLen, -5, stickLen - 16, 10, 4);
+        ctx.fill();
+        ctx.stroke();
+        // 紅色橡膠吸盤頭
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.beginPath();
+        ctx.arc(startX - 18, 0, 18, -Math.PI / 2, Math.PI / 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (style.id === 'fish') {
+        // 超硬鹹魚
+        ctx.fillStyle = '#60a5fa';
+        ctx.strokeStyle = '#1e3a8a';
+        ctx.lineWidth = 2.5;
+        // 魚身
+        ctx.beginPath();
+        ctx.ellipse(startX - 90, 0, 90, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // 魚尾
+        ctx.beginPath();
+        ctx.moveTo(startX - 175, 0);
+        ctx.lineTo(startX - 205, -16);
+        ctx.lineTo(startX - 198, 0);
+        ctx.lineTo(startX - 205, 16);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // 魚眼 (死魚眼 X)
+        ctx.strokeStyle = '#111827';
+        ctx.beginPath();
+        ctx.moveTo(startX - 28, -5); ctx.lineTo(startX - 22, 1);
+        ctx.moveTo(startX - 22, -5); ctx.lineTo(startX - 28, 1);
+        ctx.stroke();
+      } else if (style.id === 'drumstick') {
+        // 巨無霸烤雞腿
+        // 白色骨頭握柄
+        ctx.fillStyle = '#fef2f2';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(startX - stickLen, -6, 75, 12, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(startX - stickLen, -7, 7, 0, Math.PI * 2);
+        ctx.arc(startX - stickLen, 7, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // 金黃酥脆雞腿肉
+        ctx.fillStyle = '#c2410c';
+        ctx.beginPath();
+        ctx.ellipse(startX - 72, 0, 72, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (style.id === 'wand') {
+        // 巴啦啦仙女棒
+        const grad = ctx.createLinearGradient(startX - stickLen, 0, startX, 0);
+        grad.addColorStop(0, '#ec4899');
+        grad.addColorStop(1, '#fbcfe8');
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#9d174d';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(startX - stickLen, -4, stickLen - 16, 8, 4);
+        ctx.fill();
+        ctx.stroke();
+        // 前端黃色星星頭
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#b45309';
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const outerA = (i * 2 * Math.PI) / 5;
+          const innerA = outerA + Math.PI / 5;
+          const ox = startX - 12 + Math.cos(outerA) * 15;
+          const oy = Math.sin(outerA) * 15;
+          const ix = startX - 12 + Math.cos(innerA) * 7;
+          const iy = Math.sin(innerA) * 7;
+          if (i === 0) ctx.moveTo(ox, oy);
+          else ctx.lineTo(ox, oy);
+          ctx.lineTo(ix, iy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // 經典球桿
+        const grad = ctx.createLinearGradient(startX - stickLen, 0, startX, 0);
+        grad.addColorStop(0, '#451a03');
+        grad.addColorStop(0.5, '#d97706');
+        grad.addColorStop(1, '#fef3c7');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(startX, -3.5);
+        ctx.lineTo(startX - stickLen, -8);
+        ctx.lineTo(startX - stickLen, 8);
+        ctx.lineTo(startX, 3.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        // 藍色皮頭
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(startX - 4, -3.5, 5, 7);
+      }
+
+      ctx.restore();
+    }
+
+    // 更新與繪製粒子
+    function updateAndDrawParticles() {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.94;
+        p.vy *= 0.94;
+        p.life--;
+
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        const alpha = Math.max(0, p.life / p.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 更新與繪製漫畫對話泡泡
+    function updateAndDrawFloatingTexts() {
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y += ft.vy;
+        ft.life--;
+
+        if (ft.life <= 0) {
+          floatingTexts.splice(i, 1);
+          continue;
+        }
+
+        const alpha = Math.min(1, ft.life / 20);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = '900 15px "Noto Sans TC", sans-serif';
+        const textWidth = ctx.measureText(ft.text).width;
+        const padX = 10;
+        const boxW = textWidth + padX * 2;
+        const boxH = 26;
+
+        // 防止泡泡超出畫布左右邊界
+        const drawX = Math.max(boxW / 2 + 8, Math.min(TABLE_W - boxW / 2 - 8, ft.x));
+        const drawY = Math.max(24, ft.y);
+
+        // 泡泡底框
+        ctx.fillStyle = ft.bg;
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(drawX - boxW / 2, drawY - boxH / 2, boxW, boxH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // 文字
+        ctx.fillStyle = ft.color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ft.text, drawX, drawY + 1);
+        ctx.restore();
+      }
+    }
+
+    // 顏色明暗調整工具
+    function shadeColor(color, percent) {
+      let num = parseInt(color.replace('#', ''), 16);
+      let amt = Math.round(2.55 * percent);
+      let R = (num >> 16) + amt;
+      let G = (num >> 8 & 0x00FF) + amt;
+      let B = (num & 0x0000FF) + amt;
+      return '#' + (
+        0x1000000 +
+        (R < 255 ? (R < 1 ? 0 : R) : 255) * 0x10000 +
+        (G < 255 ? (G < 1 ? 0 : G) : 255) * 0x100 +
+        (B < 255 ? (B < 1 ? 0 : B) : 255)
+      ).toString(16).slice(1);
+    }
+
+    // --- 8. 輸入控制 (滑鼠 & 手機觸控統一轉換為邏輯座標) ---
+    function getLogicalPos(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * TABLE_W,
+        y: ((clientY - rect.top) / rect.height) * TABLE_H
+      };
+    }
+
+    function startDrag(clientX, clientY) {
+      audio.init();
+      if (isMoving || gameWon || balls[0].potted) return;
+
+      isDragging = true;
+      lastChargeLevel = 0;
+      const pos = getLogicalPos(clientX, clientY);
+      dragStart = pos;
+      dragCurrent = pos;
+      powerBadge.classList.remove('hidden');
+      updatePowerUI(0);
+    }
+
+    function moveDrag(clientX, clientY) {
+      if (!isDragging) return;
+      dragCurrent = getLogicalPos(clientX, clientY);
+      const dist = Math.hypot(dragStart.x - dragCurrent.x, dragStart.y - dragCurrent.y);
+      const ratio = Math.min(dist / 160, 1);
+      updatePowerUI(ratio);
+
+      // 蓄力跨過 25% / 50% / 75% / 95% 時播放升調木琴音
+      const level = ratio >= 0.95 ? 4 : ratio >= 0.75 ? 3 : ratio >= 0.5 ? 2 : ratio >= 0.25 ? 1 : 0;
+      if (level > lastChargeLevel) {
+        audio.playChargeTick(level);
+      }
+      lastChargeLevel = level;
+    }
+
+    function endDrag() {
+      if (!isDragging) return;
+      isDragging = false;
+      lastChargeLevel = 0;
+      powerBadge.classList.add('hidden');
+
+      const dx = dragStart.x - dragCurrent.x;
+      const dy = dragStart.y - dragCurrent.y;
+      const pullDist = Math.hypot(dx, dy);
+
+      // 拉力太小視為取消出桿
+      if (pullDist < 12) return;
+
+      const powerRatio = Math.min(pullDist / 160, 1);
+      lastShotPower = powerRatio;
+      const saiyanBoost = isSuperSaiyan ? 1.25 : 1;
+      const speed = Math.min(MAX_POWER * 1.2, powerRatio * MAX_POWER * saiyanBoost);
+      const angle = Math.atan2(dy, dx);
+
+      const cue = balls[0];
+      cue.vx = Math.cos(angle) * speed;
+      cue.vy = Math.sin(angle) * speed;
+
+      // 影分身散彈球：額外裂出 2 顆左右夾角分身白球
+      if (isCloneActive) {
+        isCloneActive = false;
+        audio.playNinjaPoof();
+        [-0.22, 0.22].forEach((offsetAngle, idx) => {
+          const ca = angle + offsetAngle;
+          balls.push({
+            id: 90 + idx,
+            isCue: false,
+            isClone: true,
+            x: cue.x + Math.cos(ca) * 4,
+            y: cue.y + Math.sin(ca) * 4,
+            vx: Math.cos(ca) * speed * 0.96,
+            vy: Math.sin(ca) * speed * 0.96,
+            radius: BALL_RADIUS,
+            mass: 0.9,
+            color: '#e0f2fe',
+            potted: false,
+            mood: 'cool',
+            moodTimer: 0,
+            portalCooldown: 0,
+            nearPocketCooldown: 0,
+            spinAngle: 0
+          });
+        });
+        spawnParticles(cue.x, cue.y, 20, '#67e8f9', 5);
+        spawnSpeech(cue.x, cue.y, '影分身之術！', '#1a1423', '#67e8f9', 60);
+      }
+
+      if (isSuperSaiyan) {
+        isSuperSaiyan = false;
+        audio.playPowerAura();
+        spawnParticles(cue.x, cue.y, 26, '#fde047', 6.5);
+        spawnSpeech(cue.x, cue.y, '龜派氣功！！', '#1a1423', '#fde047', 65);
+        spawnMenacing(cue.x, cue.y, 6);
+      }
+
+      isMoving = true;
+      shots++;
+      shotPottedCount = 0;
+      shotScratched = false;
+
+      const currentStyle = CUE_STYLES[currentCueIndex];
+      audio.playCueStrike(currentStyle.id);
+      if (currentStyle.id === 'wand') {
+        spawnParticles(cue.x, cue.y, 18, pickRandom(['#f472b6', '#fde047', '#38bdf8']), 5);
+      } else if (currentStyle.id === 'hammer') {
+        spawnComicStamp(cue.x, cue.y, '100t 重擊！');
+        spawnParticles(cue.x, cue.y, 20, '#ef4444', 5.5);
+      } else if (currentStyle.id === 'sword') {
+        spawnComicStamp(cue.x, cue.y, '拔刀斬！！');
+        spawnParticles(cue.x, cue.y, 18, '#e2e8f0', 5.5);
+      } else if (currentStyle.id === 'slipper') {
+        spawnParticles(cue.x, cue.y, 14, '#3b82f6', 4.5);
+        spawnSpeech(cue.x, cue.y, '啪！！', '#ffffff', '#2563eb', 45);
+      } else {
+        spawnParticles(cue.x, cue.y, 10, '#ffffff', 3.5);
+      }
+
+      if (powerRatio > 0.85) {
+        audio.playHomerun();
+        spawnSpeech(cue.x, cue.y, '全壘打！！', '#1a1423', '#f472b6', 50);
+        triggerCutIn('🚀', '必殺奧義・宇宙全壘打！', '#f472b6');
+        spawnDanmaku(DANMAKU_HYPE, 4);
+        triggerDrama({
+          speedLines: 28,
+          speedLinesColor: '#f472b6',
+          flash: 0.35,
+          shake: 8,
+          banner: '🚀 必殺！全壘打！',
+          bannerColor: '#f472b6',
+          bannerDuration: 45,
+          focusX: cue.x,
+          focusY: cue.y
+        });
+      }
+
+      updateHUD();
+    }
+
+    function updatePowerUI(ratio) {
+      const pct = Math.round(ratio * 100);
+      powerBar.style.width = pct + '%';
+      powerText.textContent = pct + '%';
+    }
+
+    // 滑鼠事件
+    canvas.addEventListener('mousedown', e => startDrag(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+    window.addEventListener('mouseup', () => endDrag());
+
+    // 觸控事件 (支援手機和平板)
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length > 0) {
+        e.preventDefault();
+        startDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchmove', e => {
+      if (isDragging && e.touches.length > 0) {
+        e.preventDefault();
+        moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => endDrag());
+
+    // --- 9. 惡搞道具與按鈕事件 ---
+    cueBtn.addEventListener('click', () => {
+      audio.init();
+      currentCueIndex = (currentCueIndex + 1) % CUE_STYLES.length;
+      const style = CUE_STYLES[currentCueIndex];
+      cueEmoji.textContent = style.emoji;
+      cueName.textContent = style.name;
+      audio.playPowerup();
+      setCommentary(`切換武器：【${style.name}】！這打下去球球絕對會留下心理陰影！`, style.emoji);
+    });
+
+    rackBtn.addEventListener('click', () => {
+      audio.init();
+      currentRackIndex = (currentRackIndex + 1) % RACK_FORMATIONS.length;
+      const formation = RACK_FORMATIONS[currentRackIndex];
+      rackEmoji.textContent = formation.emoji;
+      rackName.textContent = formation.name;
+      initGame();
+      audio.playPowerup();
+      triggerCutIn(formation.emoji, `陣型切換・${formation.name}！`, '#4ade80');
+      spawnParticles(TABLE_W / 2, TABLE_H / 2, 20, '#86efac', 5);
+    });
+
+    giantBtn.addEventListener('click', () => {
+      audio.init();
+      if (giantUses <= 0 || isGiantActive || isMoving) return;
+      giantUses--;
+      isGiantActive = true;
+      const cue = balls[0];
+      cue.radius = GIANT_RADIUS;
+      cue.mass = 3.5; // 超重質量，撞飛一切！
+      audio.playPowerup();
+      spawnParticles(cue.x, cue.y, 20, '#f472b6', 5);
+      spawnSpeech(cue.x, cue.y, '我變胖了！也變強了！', '#ffffff', '#db2777', 75);
+      setCommentary('巨無霸白球登場！這一桿的破壞力堪比保齡球！', '🎈');
+      triggerCutIn('🎈', '巨大化・進擊的保齡球！', '#ec4899');
+      spawnDanmaku(DANMAKU_CHAOS, 4);
+      updateHUD();
+    });
+
+    shakeBtn.addEventListener('click', () => {
+      audio.init();
+      if (shakeUses <= 0 || gameWon) return;
+      shakeUses--;
+      audio.playEarthquake();
+
+      // 視覺震動特效
+      tableWrapper.classList.remove('shake-table');
+      void tableWrapper.offsetWidth;
+      tableWrapper.classList.add('shake-table');
+
+      // 給所有未進袋的球隨機亂彈力道
+      for (const b of balls) {
+        if (b.potted) continue;
+        b.vx += randRange(-10, 10);
+        b.vy += randRange(-10, 10);
+        b.mood = 'dizzy';
+        b.moodTimer = 70;
+      }
+      isMoving = true;
+      setCommentary('有人掀桌啦！！老闆拿著掃把正在趕來的路上！', '💥');
+      triggerCutIn('💥', '奧義・怒氣掀桌大地震！', '#a855f7');
+      triggerTicker('突發狀況！有玩家情緒失控當場掀桌，現場一片混亂！');
+      spawnDanmaku(DANMAKU_CHAOS, 5);
+      spawnComicStamp(TABLE_W / 2, TABLE_H / 2, '掀桌啦！！');
+      triggerGlitch(20);
+      updateHUD();
+    });
+
+    bananaBtn.addEventListener('click', () => {
+      audio.init();
+      spawnBanana(true);
+    });
+
+    portalBtn.addEventListener('click', () => {
+      audio.init();
+      if (gameWon) return;
+      spawnPortals();
+    });
+
+    vacuumBtn.addEventListener('click', () => {
+      audio.init();
+      if (vacuumUses <= 0 || isVacuumActive || gameWon) return;
+      vacuumUses--;
+      isVacuumActive = true;
+      audio.playVacuum();
+      setCommentary('吸塵器球袋啟動！這一桿只要彩球靠近洞口就會被吸進去！', '🧲');
+      updateHUD();
+    });
+
+    catBtn.addEventListener('click', () => {
+      audio.init();
+      if (catUses <= 0 || catPaw !== null || gameWon) return;
+      summonCatPaw();
+    });
+
+    bombBtn.addEventListener('click', () => {
+      audio.init();
+      if (bombUses <= 0 || isBombActive || isMoving || gameWon) return;
+      bombUses--;
+      isBombActive = true;
+      audio.playPowerup();
+      const cue = balls[0];
+      spawnParticles(cue.x, cue.y, 16, '#f97316', 4);
+      spawnSpeech(cue.x, cue.y, '點燃引信！', '#ffffff', '#dc2626', 65);
+      setCommentary('炸彈白球裝填完畢！撞到第一顆球就會引爆超強衝擊波！', '💣');
+      triggerCutIn('💣', '危險・爆裂白球裝填！', '#ef4444');
+      updateHUD();
+    });
+
+    cloneBtn.addEventListener('click', () => {
+      audio.init();
+      if (cloneUses <= 0 || isCloneActive || isMoving || gameWon) return;
+      cloneUses--;
+      isCloneActive = true;
+      audio.playPowerup();
+      const cue = balls[0];
+      spawnParticles(cue.x, cue.y, 16, '#67e8f9', 4);
+      spawnSpeech(cue.x, cue.y, '散彈準備就緒！', '#1a1423', '#67e8f9', 65);
+      setCommentary('影分身散彈球啟動！下一桿將同時射出三顆白球橫掃全場！', '👯');
+      triggerCutIn('👯', '忍法・多重白球散彈術！', '#06b6d4');
+      spawnDanmaku(DANMAKU_CHAOS, 4);
+      updateHUD();
+    });
+
+    eventBtn.addEventListener('click', () => {
+      audio.init();
+      if (gameWon) return;
+      triggerChaosEvent(true);
+    });
+
+    resetBtn.addEventListener('click', () => {
+      audio.init();
+      initGame();
+    });
+
+    playAgainBtn.addEventListener('click', () => {
+      audio.init();
+      initGame();
+    });
+
+    bgmBtn.addEventListener('click', () => {
+      const style = audio.cycleBGM();
+      bgmBtn.textContent = `${style.emoji} 音樂：${style.name}`;
+      if (style.id === 'off') {
+        setCommentary('背景音樂已關閉，現在只聽得到球球挨打的哀號聲。', '🔇');
+      } else {
+        setCommentary(`背景音樂切換為【${style.name}】模式！跟著節奏出桿吧！`, style.emoji);
+      }
+    });
+
+    hornBtn.addEventListener('click', () => {
+      const res = audio.playDJHorn();
+      spawnParticles(TABLE_W / 2, TABLE_H / 2, 18, pickRandom(['#fde047', '#f472b6', '#38bdf8', '#4ade80']), 6);
+      spawnSpeech(TABLE_W / 2, TABLE_H / 2, res.label, '#1a1423', '#fde047', 65);
+      spawnDanmaku(DANMAKU_CHAOS, 4);
+      spawnPaparazzi(5);
+      setCommentary(res.quote, '🎺');
+    });
+
+    showBtn.addEventListener('click', () => {
+      audio.init();
+      if (!dramaEnabled) {
+        dramaEnabled = true;
+        dramaBtn.textContent = '🎬 戲劇開';
+        dramaBtn.classList.remove('bg-slate-700');
+        dramaBtn.classList.add('bg-rose-600');
+      }
+      audio.playComboFanfare(3);
+      triggerCutIn('🎆', '巨星登場・浮誇經費燃燒！', '#e879f9');
+      triggerTicker('全場注意！經費燃燒中，本台宣布立刻進入嘉年華模式！');
+      spawnDanmaku(DANMAKU_HYPE, 7);
+      spawnPaparazzi(10);
+      for (let i = 0; i < 4; i++) {
+        spawnFirework(randRange(160, TABLE_W - 160), randRange(110, TABLE_H - 130));
+      }
+      triggerDrama({
+        speedLines: 38,
+        speedLinesColor: '#fde047',
+        flash: 0.4,
+        shake: 7
+      });
+      setCommentary('煙火、彈幕、狗仔閃光燈全開！這才叫做浮誇撞球秀！', '🎆');
+    });
+
+    absurdBtn.addEventListener('click', () => {
+      audio.init();
+      if (!dramaEnabled) {
+        dramaEnabled = true;
+        dramaBtn.textContent = '🎬 戲劇開';
+        dramaBtn.classList.remove('bg-slate-700');
+        dramaBtn.classList.add('bg-rose-600');
+      }
+      const mode = Math.floor(Math.random() * 4);
+      if (mode === 0) {
+        // 八點檔天打雷劈
+        const tx = randRange(180, TABLE_W - 180);
+        const ty = randRange(120, TABLE_H - 120);
+        spawnLightning(tx, ty);
+        spawnComicStamp(tx, ty, '天公伯啊！');
+        triggerCutIn('⚡', '八點檔奧義・天打雷劈！', '#60a5fa');
+        setCommentary('轟隆！八點檔雷公顯靈啦！這球館風水是不是有問題？！', '⚡');
+      } else if (mode === 1) {
+        // 幽浮外星綁架
+        const tx = randRange(180, TABLE_W - 180);
+        const ty = randRange(220, TABLE_H - 90);
+        spawnUFO(tx, ty);
+        triggerTicker('目擊通報！不明飛行物闖入撞球館試圖綁架現場零食！');
+        spawnDanmaku(DANMAKU_CHAOS, 5);
+        setCommentary('外星人來啦！幽浮正在用牽引光束把館內的珍奶跟乳牛吸走！', '🛸');
+      } else if (mode === 2) {
+        // 無厘頭迷因雨
+        audio.playDJHorn();
+        spawnMemeRain(24);
+        spawnComicStamp(TABLE_W / 2, TABLE_H / 2, '宵夜降臨！');
+        setCommentary('天降珍奶、雞排與迷因大軍！這已經完全偏離撞球主題了吧！', '🧋');
+      } else {
+        // 電視訊號中斷故障
+        audio.playEarthquake();
+        triggerGlitch(38);
+        spawnComicStamp(TABLE_W * 0.3, TABLE_H * 0.4, '當機啦！');
+        spawnComicStamp(TABLE_W * 0.7, TABLE_H * 0.6, '404 ERROR');
+        setCommentary('警告！無厘頭指數超標，電視台轉播訊號暫時中斷！', '📺');
+      }
+    });
+
+    animeBtn.addEventListener('click', () => {
+      audio.init();
+      if (!dramaEnabled) {
+        dramaEnabled = true;
+        dramaBtn.textContent = '🎬 戲劇開';
+        dramaBtn.classList.remove('bg-slate-700');
+        dramaBtn.classList.add('bg-rose-600');
+      }
+      const gag = Math.floor(Math.random() * 4);
+      const cue = balls[0];
+      if (gag === 0) {
+        // JOJO「To Be Continued ➔」經典定格
+        triggerToBeContinued(68);
+        spawnMenacing(TABLE_W / 2, TABLE_H / 2, 8);
+        setCommentary('【未完待續】經典吉他聲響起！下集預告：這顆球到底進不進得去？！', '🎸');
+      } else if (gag === 1) {
+        // 超級賽亞人爆氣覺醒
+        isSuperSaiyan = true;
+        audio.playPowerAura();
+        spawnParticles(cue.x, cue.y, 28, '#fde047', 6);
+        spawnSpeech(cue.x, cue.y, '戰鬥力破萬啦！！', '#1a1423', '#fde047', 75);
+        triggerCutIn('⚡', '覺醒・超級賽亞白球！', '#facc15');
+        spawnDanmaku(DANMAKU_CHAOS, 5);
+        setCommentary('白球爆氣變身超級賽亞人！下一桿將發動超強「龜派氣功」加成！', '🔥');
+      } else if (gag === 2) {
+        // JOJO 替身威壓ゴゴゴゴ
+        audio.playDramaticChord();
+        balls.forEach(b => { if (!b.potted) spawnMenacing(b.x, b.y, 3); });
+        triggerCutIn('😈', 'ゴゴゴ・這就是替身攻擊嗎？！', '#c026d3');
+        spawnDanmaku(DANMAKU_CHAOS, 5);
+        setCommentary('全場球球散發出濃濃的 JOJO 壓迫感（ゴゴゴゴ）！', '💜');
+      } else {
+        // 熱血漫回憶殺櫻花 + 冷場烏鴉飛過
+        spawnSakura(32);
+        spawnAnimeCrows(4);
+        const quote = pickRandom(ANIME_FLASHBACK_QUOTES);
+        triggerTicker(`熱血動漫回憶殺發動：${quote}`);
+        setCommentary(`${quote}（結果冷場到烏鴉都飛出來了）`, '🌸');
+      }
+    });
+
+    dramaBtn.addEventListener('click', () => {
+      audio.init();
+      dramaEnabled = !dramaEnabled;
+      if (!dramaEnabled) {
+        resetDrama();
+        dramaBtn.textContent = '🎬 戲劇關';
+        dramaBtn.classList.remove('bg-rose-600');
+        dramaBtn.classList.add('bg-slate-700');
+        setCommentary('戲劇特效已關閉，現在是平淡無奇的普通撞球館。', '😐');
+      } else {
+        dramaBtn.textContent = '🎬 戲劇開';
+        dramaBtn.classList.remove('bg-slate-700');
+        dramaBtn.classList.add('bg-rose-600');
+        triggerDrama({
+          speedLines: 30,
+          letterbox: true,
+          flash: 0.35,
+          banner: '🎬 戲劇模式全開！',
+          sub: '慢動作、集中線與聚光燈已就位！',
+          bannerColor: '#fde047',
+          bannerDuration: 60
+        });
+        setCommentary('好萊塢戲劇導演已進駐！準備迎接慢動作與聚光燈特寫吧！', '🎬');
+      }
+    });
+
+    muteBtn.addEventListener('click', () => {
+      audio.init();
+      audio.setMuted(!audio.muted);
+      muteBtn.textContent = audio.muted ? '🔇 音效關' : '🔊 音效開';
+    });
+
+    // --- 10. 響應式 Canvas 解析度調整 ---
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = TABLE_W * dpr;
+      canvas.height = TABLE_H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+
+    // 固定 4:3：依視窗大小等比縮放舞台
+    function fitStage() {
+      const k = Math.min(window.innerWidth / 1024, window.innerHeight / 768);
+      document.documentElement.style.setProperty('--stage-scale', k);
+    }
+    fitStage();
+    window.addEventListener('resize', fitStage);
+    window.addEventListener('orientationchange', fitStage);
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // --- 11. 主遊戲迴圈 ---
+    function gameLoop() {
+      if (dramaEnabled && drama.hitStop > 0) {
+        // 日漫打擊頓幀：極短暫定格讓爆擊與進球更有張力
+        drama.hitStop--;
+      } else if (dramaEnabled && drama.slowMoTimer > 0) {
+        drama.slowMoTimer--;
+        drama.slowMoAccum += drama.slowMoFactor;
+        if (drama.slowMoAccum >= 1) {
+          drama.slowMoAccum -= 1;
+          updatePhysics();
+        }
+      } else {
+        drama.slowMoAccum = 0;
+        updatePhysics();
+      }
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // 視窗載入完成後啟動遊戲
+    window.onload = function () {
+      resizeCanvas();
+      initGame();
+      gameLoop();
+    };
+  </script>
+</body>
+</html>
