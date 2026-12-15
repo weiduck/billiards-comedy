@@ -145,82 +145,75 @@
       transform-origin: center center;
       transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
     }
-    #stage .table-wrapper { max-width: 880px; width: 880px; flex: none; }
-    #stage #commentaryBox { width: 960px; max-width: 960px; flex: none; padding: 8px 12px; gap: 10px; }
-    #stage #commentaryBox .comic-btn { padding: 4px 7px; font-size: 11.5px; border-width: 2px; }
-    #stage #commentaryBox > div:last-child { gap: 5px; flex-wrap: nowrap; }
-    #stage #commentaryBox { overflow: hidden; }
-    #stage .comic-btn { box-shadow: 0 4px 0 #1a1423, 0 6px 10px rgba(0,0,0,0.35); }
+    #stage .table-wrapper { width: 960px; max-width: 960px; flex: none; }
+    .stage-inner { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .top-bar { width: 960px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .stat { display: flex; align-items: baseline; gap: 4px; background: rgba(46,16,101,.85); border: 2px solid rgba(192,132,252,.6); border-radius: 999px; padding: 3px 11px; }
+    .stat-label { font-size: 11px; font-weight: 700; color: #d8b4fe; }
+    .stat-num { font-size: 19px; font-weight: 900; line-height: 1; min-width: 1.2em; text-align: center; }
+    .pill-btn { border: 2px solid #1a1423; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 900; color: #fff; background: #334155; box-shadow: 0 3px 0 #1a1423; cursor: pointer; white-space: nowrap; transition: transform .1s; }
+    .pill-btn.bg-rose-600 { background: #e11d48; }
+    .pill-btn:hover { transform: translateY(-1px); }
+    .pill-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #1a1423; }
+    #stage #commentaryBox { width: 960px !important; min-width: 960px; max-width: 960px; flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-width: 2px; border-radius: 14px; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
+    .tray { width: 960px; display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin-top: 4px; }
+    .group { border-radius: 14px; padding: 4px 6px 6px; border: 2px solid; }
+    .group-cap { font-size: 11px; font-weight: 900; letter-spacing: .15em; text-align: center; margin-bottom: 3px; }
+    .group-row { display: flex; gap: 4px; }
+    .g-setup { background: rgba(8,145,178,.15); border-color: rgba(34,211,238,.55); } .g-setup .group-cap { color: #67e8f9; }
+    .g-item  { background: rgba(245,158,11,.13); border-color: rgba(251,191,36,.55); } .g-item .group-cap { color: #fcd34d; }
+    .g-fun   { background: rgba(236,72,153,.13); border-color: rgba(244,114,182,.55); } .g-fun .group-cap { color: #f9a8d4; }
+    .tile { position: relative; width: 50px; height: 54px; border-radius: 12px; border: 2px solid #1a1423; box-shadow: 0 3px 0 #1a1423; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; font-weight: 900; transition: transform .1s, box-shadow .1s; }
+    .tile:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 0 #1a1423; }
+    .tile:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #1a1423; }
+    .tile:disabled { opacity: .4; filter: grayscale(.8); cursor: not-allowed; }
+    .tile-emoji { font-size: 21px; line-height: 1; }
+    .tile-label { font-size: 10.5px; line-height: 1.1; white-space: nowrap; }
+    .tile.wide { width: 74px; }
+    .tile.wide .tile-label { font-size: 9.5px; opacity: .75; }
+    .tile-name { font-size: 10.5px; line-height: 1.1; white-space: nowrap; max-width: 70px; overflow: hidden; text-overflow: ellipsis; }
+    .g-setup .tile { background: linear-gradient(#67e8f9,#0891b2); color: #082f49; }
+    .g-item .tile  { background: linear-gradient(#fde68a,#f59e0b); color: #3b1d00; }
+    .g-fun .tile   { background: linear-gradient(#f9a8d4,#db2777); color: #fff; }
+    .tile.reset { background: linear-gradient(#6ee7b7,#059669); color: #022c22; width: 56px; height: 66px; margin-bottom: 6px; }
+    .badge { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #ef4444; color: #fff; font-size: 11px; line-height: 14px; border: 2px solid #1a1423; }
   </style>
 </head>
 <body class="">
 
   <!-- 主容器 -->
   <div id="stage">
-  <div class="w-full h-full flex flex-col items-center justify-between gap-2">
+  <div class="stage-inner">
 
-    <!-- 頂部標題與分數欄 -->
-    <div class="w-full flex flex-wrap items-center justify-between gap-2 px-2">
-      <div class="flex items-center gap-2">
+    <!-- 頂部：標題｜分數｜設定 -->
+    <header class="top-bar">
+      <div class="flex items-center gap-2 min-w-0">
         <span class="text-3xl">🤪</span>
         <div>
-          <h1 class="neon-title text-2xl font-black tracking-wide text-yellow-300">
-            搞笑撞球大亂鬥
-          </h1>
-          <p class="text-xs text-purple-200 font-medium">
-            按住畫面往後拉放開擊球！小心香蕉皮與球球的吐槽！
-          </p>
+          <h1 class="neon-title text-2xl font-black tracking-wide text-yellow-300 leading-none">搞笑撞球大亂鬥</h1>
+          <p class="text-[11px] text-purple-200 font-medium mt-1">按住桌面往後拉，放開就擊球</p>
         </div>
       </div>
 
-      <!-- 計分與狀態面板 -->
-      <div class="flex items-center gap-2">
-        <div class="bg-purple-950/90 border-2 border-purple-400 rounded-2xl px-3 py-1.5 text-center shadow-lg">
-          <div class="text-[11px] text-purple-300 font-bold">搞笑積分</div>
-          <div id="scoreDisplay" class="text-xl font-black text-yellow-300 leading-tight">0</div>
-        </div>
-        <div class="bg-purple-950/90 border-2 border-pink-400 rounded-2xl px-3 py-1.5 text-center shadow-lg">
-          <div class="text-[11px] text-pink-300 font-bold">剩餘球數</div>
-          <div id="ballsLeftDisplay" class="text-xl font-black text-pink-300 leading-tight">9</div>
-        </div>
-        <div class="bg-purple-950/90 border-2 border-cyan-400 rounded-2xl px-3 py-1.5 text-center shadow-lg">
-          <div class="text-[11px] text-cyan-300 font-bold">出桿數</div>
-          <div id="shotsDisplay" class="text-xl font-black text-cyan-300 leading-tight">0</div>
-        </div>
+      <div class="flex items-center gap-1.5">
+        <div class="stat"><span class="stat-label">積分</span><span id="scoreDisplay" class="stat-num text-yellow-300">0</span></div>
+        <div class="stat"><span class="stat-label">剩餘</span><span id="ballsLeftDisplay" class="stat-num text-pink-300">9</span><span class="stat-label">球</span></div>
+        <div class="stat"><span class="stat-label">出桿</span><span id="shotsDisplay" class="stat-num text-cyan-300">0</span></div>
       </div>
-    </div>
 
-    <!-- 毒舌球評區 -->
-    <div id="commentaryBox" class="commentary-box w-full max-w-[960px] px-4 py-2.5 flex items-center gap-3">
-      <div class="text-2xl shrink-0" id="announcerIcon">🎙️</div>
-      <div class="flex-1 min-w-0">
-        <div class="text-[11px] font-bold text-yellow-400 uppercase tracking-wider">毒舌球評即時轉播</div>
-        <div id="commentaryText" class="text-sm font-bold text-white truncate">
-          歡迎來到物理法則失效的撞球館！往後拖曳滑鼠或手指來蓄力開球吧！
-        </div>
+      <div class="flex items-center gap-1.5">
+        <button id="bgmBtn" class="pill-btn" title="切換背景音樂風格">🎪 音樂：馬戲團</button>
+        <button id="dramaBtn" class="pill-btn bg-rose-600" title="開關電影慢動作與漫畫戲劇特效">🎬 戲劇開</button>
+        <button id="muteBtn" class="pill-btn" title="開關所有聲音">🔊 音效開</button>
       </div>
-      <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
-        <button id="bgmBtn" class="comic-btn bg-indigo-600 text-white px-2.5 py-1.5 text-xs" title="切換背景音樂風格">
-          🎪 音樂：馬戲團
-        </button>
-        <button id="hornBtn" class="comic-btn bg-amber-400 text-slate-950 px-2.5 py-1.5 text-xs" title="播放隨機搞笑 DJ 音效">
-          🎺 搞笑喇叭
-        </button>
-        <button id="dramaBtn" class="comic-btn bg-rose-600 text-white px-2.5 py-1.5 text-xs" title="開關電影慢動作與漫畫戲劇特效">
-          🎬 戲劇開
-        </button>
-        <button id="showBtn" class="comic-btn bg-fuchsia-500 text-white px-2.5 py-1.5 text-xs" title="一鍵觸發煙火、彈幕與巨星閃光燈">
-          🎆 浮誇秀
-        </button>
-        <button id="absurdBtn" class="comic-btn bg-lime-400 text-slate-950 px-2.5 py-1.5 text-xs" title="隨機召喚天打雷劈、幽浮綁架、迷因雨或訊號故障">
-          🤪 無厘頭
-        </button>
-        <button id="animeBtn" class="comic-btn bg-pink-500 text-white px-2.5 py-1.5 text-xs" title="一鍵觸發 JOJO 未完待續、超級賽亞人爆氣、烏鴉冷場等動漫名場面">
-          🌸 動漫梗
-        </button>
-        <button id="muteBtn" class="comic-btn bg-slate-700 text-white px-2.5 py-1.5 text-xs" title="開關所有聲音">
-          🔊 音效開
-        </button>
+    </header>
+
+    <!-- 毒舌球評（只放文字） -->
+    <div id="commentaryBox" class="commentary-box">
+      <span class="text-xl shrink-0" id="announcerIcon">🎙️</span>
+      <span class="text-[11px] font-black text-yellow-400 shrink-0">毒舌球評</span>
+      <div id="commentaryText" class="text-sm font-bold text-white truncate flex-1 min-w-0">
+        歡迎來到物理法則失效的撞球館！往後拖曳滑鼠或手指來蓄力開球吧！
       </div>
     </div>
 
@@ -243,83 +236,51 @@
       </div>
     </div>
 
-    <!-- 底部惡搞道具與控制按鈕列 (置於畫布外部) -->
-    <div class="w-full max-w-[960px] flex flex-wrap items-center justify-center gap-x-2 gap-y-2.5">
-      <!-- 切換奇葩球桿 -->
-      <button id="cueBtn" class="comic-btn bg-gradient-to-b from-amber-300 to-amber-500 text-slate-900 px-3 py-2 text-xs flex items-center gap-1.5">
-        <span id="cueEmoji" class="text-lg">🥖</span>
-        <span>球桿：<strong id="cueName">法國麵包</strong></span>
-      </button>
+    <!-- 底部工具列：開局｜道具｜搞笑｜重開 -->
+    <div class="tray">
+      <div class="group g-setup">
+        <div class="group-cap">開局</div>
+        <div class="group-row">
+          <button id="cueBtn" class="tile wide" title="換一支奇葩球桿">
+            <span id="cueEmoji" class="tile-emoji">🥖</span>
+            <span class="tile-label">球桿</span><strong id="cueName" class="tile-name">法國麵包</strong>
+          </button>
+          <button id="rackBtn" class="tile wide" title="換一種開球陣型（會重開）">
+            <span id="rackEmoji" class="tile-emoji">💎</span>
+            <span class="tile-label">陣型</span><strong id="rackName" class="tile-name">經典菱形</strong>
+          </button>
+        </div>
+      </div>
 
-      <!-- 切換開球陣型 -->
-      <button id="rackBtn" class="comic-btn bg-gradient-to-b from-lime-300 to-emerald-500 text-slate-950 px-3 py-2 text-xs flex items-center gap-1.5">
-        <span id="rackEmoji" class="text-lg">💎</span>
-        <span>陣型：<strong id="rackName">經典菱形</strong></span>
-      </button>
+      <div class="group g-item">
+        <div class="group-cap">道具</div>
+        <div class="group-row">
+          <button id="giantBtn" class="tile" title="巨無霸白球：下一桿白球變超大"><span class="tile-emoji">🎈</span><span class="tile-label">巨無霸</span><span id="giantCount" class="badge">2</span></button>
+          <button id="shakeBtn" class="tile" title="掀桌震動：整張桌子亂震"><span class="tile-emoji">💥</span><span class="tile-label">掀桌</span><span id="shakeCount" class="badge">2</span></button>
+          <button id="bananaBtn" class="tile" title="丟香蕉皮：球壓到會打滑"><span class="tile-emoji">🍌</span><span class="tile-label">香蕉皮</span></button>
+          <button id="portalBtn" class="tile" title="任意門：球掉進去會從另一邊出來"><span class="tile-emoji">🌀</span><span class="tile-label">任意門</span></button>
+          <button id="vacuumBtn" class="tile" title="吸塵球袋：球袋會把球吸過去"><span class="tile-emoji">🧲</span><span class="tile-label">吸塵袋</span><span id="vacuumCount" class="badge">2</span></button>
+          <button id="catBtn" class="tile" title="召喚橘貓：貓咪伸手把球撥進洞"><span class="tile-emoji">🐱</span><span class="tile-label">橘貓</span><span id="catCount" class="badge">2</span></button>
+          <button id="bombBtn" class="tile" title="炸彈白球：白球撞到就爆炸"><span class="tile-emoji">💣</span><span class="tile-label">炸彈</span><span id="bombCount" class="badge">2</span></button>
+          <button id="cloneBtn" class="tile" title="散彈分身：白球分成好幾顆"><span class="tile-emoji">👯</span><span class="tile-label">分身</span><span id="cloneCount" class="badge">2</span></button>
+        </div>
+      </div>
 
-      <!-- 巨無霸白球 -->
-      <button id="giantBtn" class="comic-btn bg-gradient-to-b from-pink-400 to-rose-600 text-white px-3 py-2 text-xs flex items-center gap-1.5">
-        <span class="text-lg">🎈</span>
-        <span>巨無霸白球 (<span id="giantCount">2</span>)</span>
-      </button>
+      <div class="group g-fun">
+        <div class="group-cap">搞笑</div>
+        <div class="group-row">
+          <button id="eventBtn" class="tile" title="抽一個奇葩事件"><span class="tile-emoji">🎲</span><span class="tile-label">奇葩事件</span></button>
+          <button id="hornBtn" class="tile" title="播放隨機搞笑 DJ 音效"><span class="tile-emoji">🎺</span><span class="tile-label">喇叭</span></button>
+          <button id="showBtn" class="tile" title="煙火、彈幕與巨星閃光燈"><span class="tile-emoji">🎆</span><span class="tile-label">浮誇秀</span></button>
+          <button id="absurdBtn" class="tile" title="天打雷劈、幽浮綁架、迷因雨或訊號故障"><span class="tile-emoji">🤪</span><span class="tile-label">無厘頭</span></button>
+          <button id="animeBtn" class="tile" title="動漫名場面"><span class="tile-emoji">🌸</span><span class="tile-label">動漫梗</span></button>
+        </div>
+      </div>
 
-      <!-- 拍桌地震 -->
-      <button id="shakeBtn" class="comic-btn bg-gradient-to-b from-purple-400 to-indigo-600 text-white px-3 py-2 text-xs flex items-center gap-1.5">
-        <span class="text-lg">💥</span>
-        <span>掀桌震動 (<span id="shakeCount">2</span>)</span>
-      </button>
-
-      <!-- 丟香蕉皮 -->
-      <button id="bananaBtn" class="comic-btn bg-gradient-to-b from-yellow-300 to-yellow-500 text-slate-900 px-3 py-2 text-xs flex items-center gap-1.5">
-        <span class="text-lg">🍌</span>
-        <span>丟香蕉皮</span>
-      </button>
-
-      <!-- 召喚任意門 -->
-      <button id="portalBtn" class="comic-btn bg-gradient-to-b from-sky-400 to-blue-600 text-white px-3 py-2 text-xs flex items-center gap-1.5">
-        <span class="text-lg">🌀</span>
-        <span>任意門</span>
-      </button>
-
-      <!-- 吸塵器球袋 -->
-      <button id="vacuumBtn" class="comic-btn bg-gradient-to-b from-fuchsia-400 to-purple-700 text-white px-3 py-2 text-xs flex items-center gap-1.5">
-        <span class="text-lg">🧲</span>
-        <span>吸塵球袋 (<span id="vacuumCount">2</span>)</span>
-      </button>
-
-      <!-- 召喚搗蛋橘貓 -->
-      <button id="catBtn" class="comic-btn bg-gradient-to-b from-amber-400 to-orange-600 text-white px-3 py-2 text-xs flex items-center gap-1.5">
-        <span class="text-lg">🐱</span>
-        <span>召喚橘貓 (<span id="catCount">2</span>)</span>
-      </button>
-
-      <!-- 爆破炸彈白球 -->
-      <button id="bombBtn" class="comic-btn bg-gradient-to-b from-red-500 to-rose-800 text-white px-3 py-2 text-xs flex items-center gap-1.5">
-        <span class="text-lg">💣</span>
-        <span>炸彈白球 (<span id="bombCount">2</span>)</span>
-      </button>
-
-      <!-- 影分身散彈球 -->
-      <button id="cloneBtn" class="comic-btn bg-gradient-to-b from-cyan-400 to-teal-600 text-slate-950 px-3 py-2 text-xs flex items-center gap-1.5">
-        <span class="text-lg">👯</span>
-        <span>散彈分身 (<span id="cloneCount">2</span>)</span>
-      </button>
-
-      <!-- 抽取奇葩事件 -->
-      <button id="eventBtn" class="comic-btn bg-gradient-to-b from-orange-400 to-red-500 text-white px-3 py-2 text-xs flex items-center gap-1.5">
-        <span class="text-lg">🎲</span>
-        <span>奇葩事件</span>
-      </button>
-
-      <!-- 重新開始 -->
-      <button id="resetBtn" class="comic-btn bg-gradient-to-b from-emerald-400 to-teal-600 text-slate-950 px-3 py-2 text-xs flex items-center gap-1.5">
-        <span class="text-lg">🔄</span>
-        <span>重開一局</span>
-      </button>
+      <button id="resetBtn" class="tile reset" title="重開一局"><span class="tile-emoji">🔄</span><span class="tile-label">重開</span></button>
     </div>
 
   </div>
-
   </div><!-- /stage -->
 
   <!-- 過關 / 勝利結算彈窗 (取代 alert) -->
